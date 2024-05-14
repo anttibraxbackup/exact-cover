@@ -1,5 +1,8 @@
 # Exact Cover with Color
 
+ * Repository: https://gitlab.com/antti.brax/exact-cover.git
+ * Mirror: https://github.com/anttibraxbackup/exact-cover.git
+
 This project provides a generic Java solver for [exact cover](https://en.wikipedia.org/wiki/Exact_cover) with color
 problems that implements the solver using [dancing links](https://en.wikipedia.org/wiki/Dancing_Links).
 
