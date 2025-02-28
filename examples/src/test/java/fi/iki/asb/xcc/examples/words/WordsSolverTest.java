@@ -34,7 +34,9 @@ public class WordsSolverTest {
         solver.addWord("yy");
 
         solver.solve();
-        assertEquals("abcdef", new String(solver.getSolution()));
+
+        assertTrue(solver.getSolutions().contains("abcdef"));
+        assertEquals(1, solver.getSolutions().size());
     }
 
     @Test
@@ -54,12 +56,9 @@ public class WordsSolverTest {
                 .map(String::toLowerCase)
                 .forEach(solver::addWord);
 
-        final Set<String> expected = new HashSet<>();
-        expected.add("ahtiliedtukeasua");
-        expected.add("äppihuutkusiehiö");
-
         solver.solve();
-        assertTrue(expected.contains(new String(solver.getSolution())));
+        assertTrue(solver.getSolutions().contains("ahtiliedtukeasua"));
+        assertEquals(31194, solver.getSolutions().size());
     }
 
     @Test

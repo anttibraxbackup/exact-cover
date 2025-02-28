@@ -16,7 +16,7 @@ public final class LinkedXCCBuilder<O> implements XCCBuilder<O> {
 
     private final Map<O, List<Object>> optionItems;
 
-    public LinkedXCCBuilder(ItemProvider<O> itemProvider) {
+    public LinkedXCCBuilder(final ItemProvider<O> itemProvider) {
         this(itemProvider, new HashMap<>());
     }
 
@@ -42,10 +42,14 @@ public final class LinkedXCCBuilder<O> implements XCCBuilder<O> {
     @Override
     public void search(
             final Consumer<List<O>> solutionConsumer,
+            final Set<O> preSelectedOptions,
             final BooleanSupplier emergencyBrake) {
         final Column<O> head = buildMatrix();
         final LinkedXCCSearch<O> xcc = new LinkedXCCSearch<>(head);
-        xcc.search(solutionConsumer, emergencyBrake);
+        xcc.search(
+                solutionConsumer,
+                new HashSet<>(preSelectedOptions),
+                emergencyBrake);
     }
 
     /**

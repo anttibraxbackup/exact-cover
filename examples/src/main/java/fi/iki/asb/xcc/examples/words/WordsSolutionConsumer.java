@@ -3,6 +3,7 @@ package fi.iki.asb.xcc.examples.words;
 import fi.iki.asb.xcc.examples.words.option.Direction;
 import fi.iki.asb.xcc.examples.words.option.WordPlacement;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -12,7 +13,7 @@ public class WordsSolutionConsumer implements Consumer<List<WordPlacement>> {
 
     private final char[] chars;
 
-    private boolean solutionFound = false;
+    private final ArrayList<String> solutions = new ArrayList<>();
 
     public WordsSolutionConsumer(int width, int height) {
         this.width = width;
@@ -23,13 +24,13 @@ public class WordsSolutionConsumer implements Consumer<List<WordPlacement>> {
     public void accept(List<WordPlacement> solution) {
         for (WordPlacement wp: solution) {
             if (wp.dir() == Direction.HORIZONTAL) {
-               horizontal(wp.row(), wp.word());
+                horizontal(wp.row(), wp.word());
             } else {
                 vertical(wp.col(), wp.word());
             }
         }
 
-        solutionFound = true;
+        solutions.add(new String(chars));
     }
 
     private void horizontal(int row, String word) {
@@ -44,11 +45,11 @@ public class WordsSolutionConsumer implements Consumer<List<WordPlacement>> {
         }
     }
 
-    public char[] getSolution() {
-        return chars;
+    public List<String> getSolutions() {
+        return solutions;
     }
 
     public boolean isSolutionFound() {
-        return solutionFound;
+        return ! solutions.isEmpty();
     }
 }

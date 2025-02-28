@@ -147,25 +147,28 @@ public final class LinkedXCCSearch<O> {
      */
     void search(
             final Consumer<List<O>> solutionConsumer,
+            final Set<O> preSelectedOptions,
             final BooleanSupplier emergencyBrake) {
         Objects.requireNonNull(solutionConsumer);
         Objects.requireNonNull(emergencyBrake);
 
-        try {
-            this.solution = new LinkedList<>();
-            this.solutionConsumer = solutionConsumer;
-            this.emergencyBrake = emergencyBrake;
+        // Find the distinct set of columns that are covered by the
+        // pre-selected options and cover them.
+        final List<Column<O>> preSelectedColumns = getPreSelectedColumns(preSelectedOptions);
+        preSelectedColumns.forEach(this::coverItem);
 
-            if (trace != null) {
-                trace.onSearchStarted();
-            }
+        this.solution = new LinkedList<>();
+        this.solutionConsumer = solutionConsumer;
+        this.emergencyBrake = emergencyBrake;
 
-            recursiveSearch();
-        } finally {
-            this.solution = null;
-            this.solutionConsumer = null;
-            this.emergencyBrake = null;
+        if (trace != null) {
+            trace.onSearchStarted();
         }
+
+        recursiveSearch();
+
+        // This is a disposable object so there is no need to clear the
+        // state.
     }
 
     /**
@@ -398,5 +401,27 @@ public final class LinkedXCCSearch<O> {
                 n.up.down = n;
             }
         }
+    }
+
+    /**
+     * Find the columns that need to be hidden because of the pre-selected
+     * items.
+     */
+    private List<Column<O>> getPreSelectedColumns(
+            final Set<O> preSelectedOptions) {
+        final Set<Column<O>> preSelectedColumns = new HashSet<>();
+
+        for (var c = primaryHead.right; c != primaryHead; c = c.right) {
+            final Column<O> column = (Column<O>) c;
+
+            for (var n = c.down; n != c; n = n.down) {
+                if (preSelectedOptions.contains(n.option)) {
+                    preSelectedColumns.add(column);
+                    break;
+                }
+            }
+        }
+
+        return new ArrayList<>(preSelectedColumns);
     }
 }

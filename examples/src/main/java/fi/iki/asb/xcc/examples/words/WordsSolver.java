@@ -3,6 +3,7 @@ package fi.iki.asb.xcc.examples.words;
 import fi.iki.asb.xcc.XCCBuilder;
 import fi.iki.asb.xcc.examples.words.option.WordPlacement;
 
+import java.util.List;
 import java.util.function.Function;
 
 /**
@@ -43,10 +44,10 @@ public final class WordsSolver {
     }
 
     public void solve() {
-        xcc.search(solutionConsumer, solutionConsumer::isSolutionFound);
+        xcc.search(solutionConsumer);
     }
 
-    public char[] getSolution() {
-        return solutionConsumer.getSolution();
+    public List<String> getSolutions() {
+        return solutionConsumer.getSolutions();
     }
 }

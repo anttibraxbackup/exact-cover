@@ -5,7 +5,9 @@ import fi.iki.asb.xcc.XCCBuilder;
 import fi.iki.asb.xcc.examples.sudoku.option.PlaceNumber;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -133,19 +135,17 @@ public class SudokuSolver {
 
         final Consumer<List<PlaceNumber>> solutionMapper =
                 new SolutionMapper(solution, sudokuGridConsumer);
-        final List<PlaceNumber> preSelectedOptions = getGivenNumbers(givenNumbers);
-        /* TODO sudoku solver requires support for pre-selected options
+        final Set<PlaceNumber> preSelectedOptions = getGivenNumbers(givenNumbers);
         xcc.search(solutionMapper, preSelectedOptions, emergencyBrake);
-         */
     }
 
     /**
      * Load the given numbers into a list, so they can be passed on
      * to XCC.
      */
-    private List<PlaceNumber> getGivenNumbers(final SudokuGrid grid) {
+    private Set<PlaceNumber> getGivenNumbers(final SudokuGrid grid) {
         final int size = grid.getSize();
-        final List<PlaceNumber> givenNumbers = new ArrayList<>();
+        final Set<PlaceNumber> givenNumbers = new HashSet<>();
         for (int row = 0; row < size; row++) {
             for (int col = 0; col < size; col++) {
                 int givenNumber = grid.getNumber(row, col);
