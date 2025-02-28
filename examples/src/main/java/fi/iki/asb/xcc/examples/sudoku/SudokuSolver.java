@@ -56,7 +56,7 @@ public class SudokuSolver {
 
     // =================================================================== //
 
-    private final XCCBuilder<PlaceNumber> xcc;
+    private XCCBuilder<PlaceNumber> xcc;
 
     private final SudokuGrid solution;
 
@@ -67,8 +67,8 @@ public class SudokuSolver {
     public SudokuSolver(
             final int size,
             final Function<SudokuItemProvider, XCCBuilder<PlaceNumber>> xccInitializer) {
-        this.solution = new SudokuGrid(size);
-        this.xcc = xccInitializer.apply(new SudokuItemProvider(size));
+        solution = new SudokuGrid(size);
+        xcc = xccInitializer.apply(new SudokuItemProvider(size));
         initializeConstraints();
     }
 
@@ -77,7 +77,7 @@ public class SudokuSolver {
         for (int row = 0; row < size; row++) {
             for (int col = 0; col < size; col++) {
                 for (int number = 1; number <= size; number++) {
-                    xcc.addOption(new PlaceNumber(number, row, col));
+                    xcc = xcc.addOption(new PlaceNumber(number, row, col));
                 }
             }
         }

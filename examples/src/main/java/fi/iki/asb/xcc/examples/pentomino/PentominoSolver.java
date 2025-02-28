@@ -11,7 +11,7 @@ public class PentominoSolver {
 
 	private final int height;
 	private final int width;
-	private final XCCBuilder<PentominoPlacement> xcc;
+	private XCCBuilder<PentominoPlacement> xcc;
 	private final Consumer<PentominoGrid> solutionConsumer;
 
 	public PentominoSolver(
@@ -83,7 +83,7 @@ public class PentominoSolver {
 
 		for (int row = 0; row < maxRow; row++) {
 			for (int col = 0; col < maxCol; col++) {
-				xcc.addOption(new PentominoPlacement(p, row, col));
+				xcc = xcc.addOption(new PentominoPlacement(p, row, col));
 			}
 		}
 	}
