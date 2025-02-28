@@ -1,7 +1,7 @@
 package fi.iki.asb.xcc.examples.sudoku;
 
-import fi.iki.asb.xcc.XCC;
-import fi.iki.asb.xcc.LinkedXCC;
+import fi.iki.asb.xcc.linked.LinkedXCCBuilder;
+import fi.iki.asb.xcc.XCCBuilder;
 import fi.iki.asb.xcc.examples.sudoku.option.PlaceNumber;
 
 import java.util.ArrayList;
@@ -45,9 +45,8 @@ public class SudokuSolver {
                     solution.setGuess(sc.number(), row, column);
                 } else {
                     if (solution.getNumber(row, column) != sc.number()) {
-                        throw new IllegalArgumentException("Attempt "
-                                + "to overwrite given at [" + row + ","
-                                + column + "] with [" + sc.number() + "]");
+                        throw new IllegalArgumentException(
+                                STR."Attempt to overwrite given at [\{row},\{column}] with [\{sc.number()}]");
                     }
                 }
             });
@@ -57,15 +56,17 @@ public class SudokuSolver {
 
     // =================================================================== //
 
-    private final XCC<PlaceNumber> xcc;
+    private final XCCBuilder<PlaceNumber> xcc;
 
     private final SudokuGrid solution;
 
     public SudokuSolver(int size) {
-        this(size, LinkedXCC::new);
+        this(size, LinkedXCCBuilder::new);
     }
 
-    public SudokuSolver(int size, final Function<SudokuItemProvider, XCC<PlaceNumber>> xccInitializer) {
+    public SudokuSolver(
+            final int size,
+            final Function<SudokuItemProvider, XCCBuilder<PlaceNumber>> xccInitializer) {
         this.solution = new SudokuGrid(size);
         this.xcc = xccInitializer.apply(new SudokuItemProvider(size));
         initializeConstraints();
@@ -126,14 +127,16 @@ public class SudokuSolver {
 
         final int size = solution.getSize();
         if (givenNumbers.getSize() != size) {
-            throw new IllegalArgumentException("Incompatible size ["
-                    + givenNumbers.getSize() + "] expected [" + size + "]");
+            throw new IllegalArgumentException(
+                    STR."Incompatible size [\{givenNumbers.getSize()}] expected [\{size}]");
         }
 
         final Consumer<List<PlaceNumber>> solutionMapper =
                 new SolutionMapper(solution, sudokuGridConsumer);
         final List<PlaceNumber> preSelectedOptions = getGivenNumbers(givenNumbers);
+        /* TODO sudoku solver requires support for pre-selected options
         xcc.search(solutionMapper, preSelectedOptions, emergencyBrake);
+         */
     }
 
     /**

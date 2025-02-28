@@ -1,9 +1,12 @@
-package fi.iki.asb.xcc;
+package fi.iki.asb.xcc.reference;
+
+import fi.iki.asb.xcc.ItemProvider;
+import fi.iki.asb.xcc.SecondaryItem;
+import fi.iki.asb.xcc.XCCTrace;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.LinkedList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -21,7 +24,7 @@ import java.util.stream.Collectors;
  *     fasc5c.ps.gz
  * </a>.
  */
-public final class ReferenceXCC<O> implements XCC<O> {
+public final class ReferenceXCC<O> {
 
     /**
      * A secret color that is used as a marker for items that have been
@@ -151,21 +154,14 @@ public final class ReferenceXCC<O> implements XCC<O> {
         this.itemProvider = itemProvider;
     }
 
-    @Override
-    public boolean isDirty() {
-        return dirty;
-    }
-
     // =================================================================== //
     // Matrix initialization operations.
 
-    @Override
     public void addOption(O option) {
         ensureOpen();
         initializedOptions.add(option);
     }
 
-    @Override
     public void setTrace(XCCTrace trace) {
         this.trace = trace;
     }
@@ -317,7 +313,6 @@ public final class ReferenceXCC<O> implements XCC<O> {
     // =========================================================== //
     // The XCC solution.
 
-    @Override
     public void search(
             final Consumer<List<O>> solutionConsumer,
             final List<O> preSelectedOptions,

@@ -1,4 +1,4 @@
-package fi.iki.asb.xcc;
+package fi.iki.asb.xcc.reference;
 
 import static org.junit.Assert.fail;
 
@@ -15,7 +15,9 @@ public class ReferenceXCCTest {
     public void cannotModifyMatrixAfterInitialization() {
         ReferenceXCC<Object> xcc = new ReferenceXCC<>(Collections::singletonList);
         xcc.addOption("A");
-        xcc.search(s -> {});
+        xcc.search(objects -> {},
+                Collections.emptyList(),
+                () -> false);
 
         try {
             xcc.addOption("B");

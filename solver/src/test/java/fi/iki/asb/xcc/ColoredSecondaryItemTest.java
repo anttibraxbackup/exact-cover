@@ -1,5 +1,6 @@
 package fi.iki.asb.xcc;
 
+import fi.iki.asb.xcc.linked.LinkedXCCBuilder;
 import org.junit.Test;
 
 import java.util.ArrayList;
@@ -61,15 +62,16 @@ public class ColoredSecondaryItemTest {
 
     private final List<String> solutions = new ArrayList<>();
 
-    private XCC<String> createSolver(Function<ItemProvider<String>, XCC<String>> init) {
-        final XCC<String> xcc = init.apply(new ColoredSolutionExample());
-        xcc.addOption("A");
-        xcc.addOption("B");
-        xcc.addOption("C");
-        xcc.addOption("D");
-        xcc.addOption("E");
-        xcc.addOption("F");
-        return xcc;
+    private XCCBuilder<String> createSolver(
+            final Function<ItemProvider<String>, XCCBuilder<String>> init) {
+        final XCCBuilder<String> xcc = init.apply(new ColoredSolutionExample());
+        return xcc
+                .addOption("A")
+                .addOption("B")
+                .addOption("C")
+                .addOption("D")
+                .addOption("E")
+                .addOption("F");
     }
 
     // =================================================================== //
@@ -79,7 +81,7 @@ public class ColoredSecondaryItemTest {
         solutions.add(String.join(",", solution));
     }
 
-    public void runColoredTest(XCC<String> xcc) {
+    public void runColoredTest(XCCBuilder<String> xcc) {
         xcc.search(this::solutionConsumer);
 
         assertEquals(2, solutions.size());
@@ -89,11 +91,6 @@ public class ColoredSecondaryItemTest {
 
     @Test
     public void givenLinkedXcc_shouldNotIncludeWrongColor() {
-        runColoredTest(createSolver(LinkedXCC::new));
-    }
-
-    @Test
-    public void givenReferenceXcc_shouldNotIncludeWrongColor() {
-        runColoredTest(createSolver(ReferenceXCC::new));
+        runColoredTest(createSolver(LinkedXCCBuilder::new));
     }
 }

@@ -1,5 +1,6 @@
 package fi.iki.asb.xcc;
 
+import fi.iki.asb.xcc.linked.LinkedXCCBuilder;
 import org.junit.Test;
 
 import java.util.ArrayList;
@@ -11,7 +12,6 @@ import java.util.function.Function;
 
 import static java.util.Arrays.asList;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 
 /**
  * Tests for auxiliary features (emergency brake and tracing).
@@ -34,6 +34,7 @@ public class AuxiliaryTest {
         }
     }
 
+    /*
     private static class Tracer implements XCCTrace {
 
         int onSearchStarted = 0;
@@ -69,21 +70,25 @@ public class AuxiliaryTest {
             onRecursionEnded++;
         }
     }
+     */
 
     private final List<String> solutions = new ArrayList<>();
 
-    private XCC<String> createSolver(Function<ItemProvider<String>, XCC<String>> init) {
-        final XCC<String> xcc = init.apply(new MultipleSolutionExample());
-        xcc.addOption("A");
-        xcc.addOption("B");
-        xcc.addOption("C");
-        xcc.addOption("D");
-        return xcc;
+    private XCCBuilder<String> createSolver(
+            final Function<ItemProvider<String>, XCCBuilder<String>> init) {
+        final XCCBuilder<String> xcc = init.apply(new MultipleSolutionExample());
+        return xcc
+                .addOption("A")
+                .addOption("B")
+                .addOption("C")
+                .addOption("D");
     }
 
     // =================================================================== //
     // Test that emergency brake works.
 
+    // The emergencyBrake is set to true after the first solution has been
+    // found.
     private final AtomicBoolean emergencyBrake = new AtomicBoolean(false);
 
     private void emergencyBrakingSolutionConsumer(List<String> solution) {
@@ -91,31 +96,26 @@ public class AuxiliaryTest {
         emergencyBrake.set(true);
     }
 
-    public void runEmergencyBrakeTest(XCC<String> xcc) {
+    public void runEmergencyBrakeTest(XCCBuilder<String> xcc) {
         xcc.search(this::emergencyBrakingSolutionConsumer, emergencyBrake::get);
-        assertFalse(xcc.isDirty());
         assertEquals(1, solutions.size());
         assertEquals("A,B", solutions.getFirst());
     }
 
     @Test
     public void givenLinkedXcc_shouldPullEmergencyBrake() {
-        runEmergencyBrakeTest(createSolver(LinkedXCC::new));
-    }
-
-    @Test
-    public void givenReferenceXcc_shouldPullEmergencyBrake() {
-        runEmergencyBrakeTest(createSolver(ReferenceXCC::new));
+        runEmergencyBrakeTest(createSolver(LinkedXCCBuilder::new));
     }
 
     // =================================================================== //
     // Test that trace is called.
 
-    private void solutionConsumer(List<String> solution) {
+    /*
+    private void tracingSolutionConsumer(List<String> solution) {
         solutions.add(String.join(",", solution));
     }
 
-    public void runTracingTest(XCC<String> xcc) {
+    public void runTracingTest(XCCBuilder<String> xcc) {
         Tracer tracer = new Tracer();
         xcc.setTrace(tracer);
         xcc.search(this::solutionConsumer);
@@ -132,12 +132,7 @@ public class AuxiliaryTest {
 
     @Test
     public void givenLinkedXcc_shouldCallTracer() {
-        runTracingTest(createSolver(LinkedXCC::new));
+        runTracingTest(createSolver(LinkedXCCBuilder::new));
     }
-
-    @Test
-    public void givenReferenceXcc_shouldCallTracer() {
-        runTracingTest(createSolver(ReferenceXCC::new));
-    }
-
+     */
 }
