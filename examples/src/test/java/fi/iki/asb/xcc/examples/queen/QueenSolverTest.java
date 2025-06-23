@@ -1,9 +1,9 @@
 package fi.iki.asb.xcc.examples.queen;
 
-import fi.iki.asb.xcc.linked.LinkedXCC;
-import fi.iki.asb.xcc.XCC;
+import fi.iki.asb.xcc.XCCBuilder;
+import fi.iki.asb.xcc.linked.LinkedXCCBuilder;
 import fi.iki.asb.xcc.examples.queen.option.QueenPlacement;
-import fi.iki.asb.xcc.reference.ReferenceXCC;
+import fi.iki.asb.xcc.reference.ReferenceXCCBuilder;
 import org.junit.Test;
 
 import java.util.function.Function;
@@ -31,19 +31,19 @@ public class QueenSolverTest {
 	// Yes, this is a bit stupid.
 
 	protected void initSize0Test(
-			final Function<QueenItemProvider, XCC<QueenPlacement>> xccInitializer) {
+			final Function<QueenItemProvider, XCCBuilder<QueenPlacement>> xccInitializer) {
 		solver = new QueenSolver(0, this::solutionCounter, xccInitializer);
 	}
 
 	@Test
 	public void givenLinkedXcc_shouldFindSolutionToSize0Board() {
-		initSize0Test(LinkedXCC::new);
+		initSize0Test(LinkedXCCBuilder::new);
 		solve(1);
 	}
 
 	@Test
 	public void givenReferenceXcc_shouldFindSolutionToSize0Board() {
-		initSize0Test(ReferenceXCC::new);
+		initSize0Test(ReferenceXCCBuilder::new);
 		solve(1);
 	}
 
@@ -51,19 +51,19 @@ public class QueenSolverTest {
 	// Find solution to size 1 board.
 
 	protected void initSize1Test(
-			final Function<QueenItemProvider, XCC<QueenPlacement>> xccInitializer) {
+			final Function<QueenItemProvider, XCCBuilder<QueenPlacement>> xccInitializer) {
 		solver = new QueenSolver(1, this::solutionCounter, xccInitializer);
 	}
 
 	@Test
 	public void givenLinkedXcc_shouldFindSolutionToSize1Board() {
-		initSize1Test(LinkedXCC::new);
+		initSize1Test(LinkedXCCBuilder::new);
 		solve(1);
 	}
 
 	@Test
 	public void givenReferenceXcc_shouldFindSolutionToSize1Board() {
-		initSize1Test(ReferenceXCC::new);
+		initSize1Test(ReferenceXCCBuilder::new);
 		solve(1);
 	}
 
@@ -71,19 +71,19 @@ public class QueenSolverTest {
 	// Find both solutions to size 4 board.
 
 	protected void initSize4Test(
-			final Function<QueenItemProvider, XCC<QueenPlacement>> xccInitializer) {
+			final Function<QueenItemProvider, XCCBuilder<QueenPlacement>> xccInitializer) {
 		solver = new QueenSolver(4, this::solutionCounter, xccInitializer);
 	}
 
 	@Test
 	public void givenLinkedXcc_shouldFindAllSolutionsToSize4Board() {
-		initSize4Test(LinkedXCC::new);
+		initSize4Test(LinkedXCCBuilder::new);
 		solve(2);
 	}
 
 	@Test
 	public void givenReferenceXcc_shouldFindAllSolutionsToSize4Board() {
-		initSize4Test(ReferenceXCC::new);
+		initSize4Test(ReferenceXCCBuilder::new);
 		solve(2);
 	}
 
@@ -91,19 +91,19 @@ public class QueenSolverTest {
 	// Find all solutions to size 8 board.
 
 	protected void initSize8Test(
-			final Function<QueenItemProvider, XCC<QueenPlacement>> xccInitializer) {
+			final Function<QueenItemProvider, XCCBuilder<QueenPlacement>> xccInitializer) {
 		solver = new QueenSolver(8, this::solutionCounter, xccInitializer);
 	}
 
 	@Test
 	public void givenLinkedXcc_shouldFindAllSolutionsToSize8Board() {
-		initSize8Test(LinkedXCC::new);
+		initSize8Test(LinkedXCCBuilder::new);
 		solve(92);
 	}
 
 	@Test
 	public void givenReferenceXcc_shouldFindAllSolutionsToSize8Board() {
-		initSize8Test(ReferenceXCC::new);
+		initSize8Test(ReferenceXCCBuilder::new);
 		solve(92);
 	}
 }

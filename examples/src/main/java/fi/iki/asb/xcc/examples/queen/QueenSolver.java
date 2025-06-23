@@ -1,6 +1,6 @@
 package fi.iki.asb.xcc.examples.queen;
 
-import fi.iki.asb.xcc.XCC;
+import fi.iki.asb.xcc.XCCBuilder;
 import fi.iki.asb.xcc.examples.queen.option.QueenPlacement;
 
 import java.util.List;
@@ -16,14 +16,14 @@ public final class QueenSolver {
 
 	private final int size;
 
-	private XCC<QueenPlacement> xcc;
+	private XCCBuilder<QueenPlacement> xcc;
 
 	private final Consumer<QueenGrid> solutionConsumer;
 
 	public QueenSolver(
 			final int size,
 			final Consumer<QueenGrid> solutionConsumer,
-			final Function<QueenItemProvider, XCC<QueenPlacement>> xccInitializer) {
+			final Function<QueenItemProvider, XCCBuilder<QueenPlacement>> xccInitializer) {
 		this.size = size;
 		this.xcc = xccInitializer.apply(new QueenItemProvider(size));
 		this.solutionConsumer = solutionConsumer;

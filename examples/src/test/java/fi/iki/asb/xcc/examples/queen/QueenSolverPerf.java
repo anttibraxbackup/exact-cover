@@ -1,9 +1,9 @@
 package fi.iki.asb.xcc.examples.queen;
 
-import fi.iki.asb.xcc.linked.LinkedXCC;
-import fi.iki.asb.xcc.XCC;
+import fi.iki.asb.xcc.XCCBuilder;
+import fi.iki.asb.xcc.linked.LinkedXCCBuilder;
 import fi.iki.asb.xcc.examples.queen.option.QueenPlacement;
-import fi.iki.asb.xcc.reference.ReferenceXCC;
+import fi.iki.asb.xcc.reference.ReferenceXCCBuilder;
 import org.openjdk.jmh.Main;
 import org.openjdk.jmh.annotations.Benchmark;
 import org.openjdk.jmh.annotations.Scope;
@@ -24,9 +24,9 @@ public class QueenSolverPerf {
     // =================================================================== //
 
     private abstract static class QueenSolverState {
-        protected XCC<QueenPlacement> xcc;
+        protected XCCBuilder<QueenPlacement> xcc;
 
-        protected abstract XCC<QueenPlacement> getXccInitializer();
+        protected abstract XCCBuilder<QueenPlacement> getXccInitializer();
 
         @Setup
         public void setUp() {
@@ -45,15 +45,15 @@ public class QueenSolverPerf {
 
     @State(Scope.Benchmark)
     public static class LinkedSolverState extends QueenSolverState {
-        public XCC<QueenPlacement> getXccInitializer() {
-            return new LinkedXCC<>(new QueenItemProvider(SIZE));
+        public XCCBuilder<QueenPlacement> getXccInitializer() {
+            return new LinkedXCCBuilder<>(new QueenItemProvider(SIZE));
         }
     }
 
     @State(Scope.Benchmark)
     public static class ReferenceSolverState extends QueenSolverState {
-        public XCC<QueenPlacement> getXccInitializer() {
-            return new ReferenceXCC<>(new QueenItemProvider(SIZE));
+        public XCCBuilder<QueenPlacement> getXccInitializer() {
+            return new ReferenceXCCBuilder<>(new QueenItemProvider(SIZE));
         }
     }
 

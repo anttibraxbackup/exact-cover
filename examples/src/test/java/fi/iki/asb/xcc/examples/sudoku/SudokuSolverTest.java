@@ -2,9 +2,8 @@ package fi.iki.asb.xcc.examples.sudoku;
 
 import static org.junit.Assert.assertEquals;
 
-import fi.iki.asb.xcc.linked.LinkedXCC;
-import fi.iki.asb.xcc.reference.ReferenceXCC;
-import org.junit.Ignore;
+import fi.iki.asb.xcc.linked.LinkedXCCBuilder;
+import fi.iki.asb.xcc.reference.ReferenceXCCBuilder;
 import org.junit.Test;
 
 public class SudokuSolverTest {
@@ -34,31 +33,31 @@ public class SudokuSolverTest {
      */
     @Test
     public void givenSize1SudokuAndLinkedXCC_findsTheSolution() {
-        solver = new SudokuSolver(1, LinkedXCC::new);
+        solver = new SudokuSolver(1, LinkedXCCBuilder::new);
         solve(new SudokuGrid(1), 1);
     }
 
     @Test
     public void givenSize1SudokuAndReferenceXCC_findsTheSolution() {
-        solver = new SudokuSolver(1, ReferenceXCC::new);
+        solver = new SudokuSolver(1, ReferenceXCCBuilder::new);
         solve(new SudokuGrid(1), 1);
     }
 
     @Test
     public void givenSize4SudokuAndLinkedXCC_findsAllSolutions() {
-        solver = new SudokuSolver(4, LinkedXCC::new);
+        solver = new SudokuSolver(4, LinkedXCCBuilder::new);
         solve(new SudokuGrid(4), 288);
     }
 
     @Test
     public void givenSize4SudokuAndReferenceXCC_findsAllSolutions() {
-        solver = new SudokuSolver(4, ReferenceXCC::new);
+        solver = new SudokuSolver(4, ReferenceXCCBuilder::new);
         solve(new SudokuGrid(4), 288);
     }
 
     @Test
     public void givenSize4Sudoku_whenGivenNumbersExist_findsTheSolution() {
-        solver = new SudokuSolver(4, LinkedXCC::new);
+        solver = new SudokuSolver(4, LinkedXCCBuilder::new);
         SudokuGrid grid = new SudokuGrid(4);
         grid.setGiven(1, 0, 0);
         grid.setGiven(4, 0, 2);
@@ -95,7 +94,7 @@ public class SudokuSolverTest {
      */
     @Test
     public void givenSize9Sudoku_findsTheSolution() {
-        solver = new SudokuSolver(9, ReferenceXCC::new);
+        solver = new SudokuSolver(9, ReferenceXCCBuilder::new);
         SudokuGrid grid = SudokuGrid.parse(
                     "53  7    " +
                         "6  195   " +

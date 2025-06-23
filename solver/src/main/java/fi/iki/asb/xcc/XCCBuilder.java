@@ -10,12 +10,12 @@ import java.util.function.Consumer;
  * A builder class for initializing XCC data structures.
  * @param <O>
  */
-public interface XCC<O> {
+public interface XCCBuilder<O> {
 
     /**
      * Return a new builder with the option added.
      */
-    XCC<O> addOption(O option);
+    XCCBuilder<O> addOption(O option);
 
     /**
      * Search for exact cover solution with pre-selected options and an

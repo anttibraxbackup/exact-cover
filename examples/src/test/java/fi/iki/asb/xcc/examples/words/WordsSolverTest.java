@@ -3,8 +3,8 @@ package fi.iki.asb.xcc.examples.words;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-import fi.iki.asb.xcc.linked.LinkedXCC;
-import fi.iki.asb.xcc.XCC;
+import fi.iki.asb.xcc.XCCBuilder;
+import fi.iki.asb.xcc.linked.LinkedXCCBuilder;
 import fi.iki.asb.xcc.examples.words.option.WordPlacement;
 import org.junit.Test;
 
@@ -20,7 +20,7 @@ public class WordsSolverTest {
     // Trivial test with one result.
 
     private void runTrivialTest(
-            final Function<WordsItemProvider, XCC<WordPlacement>> xccInitializer) {
+            final Function<WordsItemProvider, XCCBuilder<WordPlacement>> xccInitializer) {
         final WordsSolver solver = new WordsSolver(3, 2, xccInitializer);
         solver.addWord("abc");
         solver.addWord("def");
@@ -39,14 +39,14 @@ public class WordsSolverTest {
 
     @Test
     public void givenLinkedXcc_shouldFindSolutionToTrivialExample() {
-        runTrivialTest(LinkedXCC::new);
+        runTrivialTest(LinkedXCCBuilder::new);
     }
 
     // =================================================================== //
     // Test with Finnish four-letter words.
 
     private void runFinnish4x4Test(
-            final Function<WordsItemProvider, XCC<WordPlacement>> xccInitializer)
+            final Function<WordsItemProvider, XCCBuilder<WordPlacement>> xccInitializer)
             throws IOException {
         final WordsSolver solver = new WordsSolver(4, 4, xccInitializer);
 
@@ -62,6 +62,6 @@ public class WordsSolverTest {
     @Test
     public void givenLinkedXcc_shouldFindSolutionToFinnish4x4Box()
             throws IOException {
-        runFinnish4x4Test(LinkedXCC::new);
+        runFinnish4x4Test(LinkedXCCBuilder::new);
     }
 }

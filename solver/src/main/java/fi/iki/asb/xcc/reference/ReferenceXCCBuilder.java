@@ -2,13 +2,12 @@ package fi.iki.asb.xcc.reference;
 
 import fi.iki.asb.xcc.ItemProvider;
 import fi.iki.asb.xcc.SecondaryItem;
-import fi.iki.asb.xcc.XCC;
+import fi.iki.asb.xcc.XCCBuilder;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -16,27 +15,17 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
-/**
- * A generic exact cover with color solver. An implementation of Knuth's
- * "Algorithm X" using dancing links. This implementation uses arrays to
- * implement the doubly linked lists.
- *
- * <p>The algorithm is described in
- * <a href="https://www-cs-faculty.stanford.edu/~knuth/fasc5c.ps.gz">
- *     fasc5c.ps.gz
- * </a>.
- */
-public final class ReferenceXCC<O> implements XCC<O> {
+public class ReferenceXCCBuilder<O> implements XCCBuilder<O> {
 
     private final ItemProvider<O> itemProvider;
 
     private final Map<O, List<Object>> optionItems;
 
-    public ReferenceXCC(final ItemProvider<O> itemProvider) {
+    public ReferenceXCCBuilder(final ItemProvider<O> itemProvider) {
         this(itemProvider, new HashMap<>());
     }
 
-    private ReferenceXCC(
+    private ReferenceXCCBuilder(
             final ItemProvider<O> itemProvider,
             final Map<O, List<Object>> optionItems) {
         this.itemProvider = itemProvider;
@@ -44,7 +33,7 @@ public final class ReferenceXCC<O> implements XCC<O> {
     }
 
     @Override
-    public ReferenceXCC<O> addOption(final O option) {
+    public XCCBuilder<O> addOption(O option) {
         if (optionItems.containsKey(option)) {
             throw new IllegalStateException(STR."Duplicate option [\{option}]");
         }
@@ -52,7 +41,7 @@ public final class ReferenceXCC<O> implements XCC<O> {
         final var optionItems = new HashMap<>(this.optionItems);
         optionItems.put(option, new ArrayList<>(itemProvider.from(option)));
 
-        return new ReferenceXCC<>(itemProvider, optionItems);
+        return this;
     }
 
     @Override
@@ -60,10 +49,7 @@ public final class ReferenceXCC<O> implements XCC<O> {
             final Consumer<List<O>> solutionConsumer,
             final Set<O> preSelectedOptions,
             final BooleanSupplier emergencyBrake) {
-        buildMatrix().search(
-                solutionConsumer,
-                new HashSet<>(preSelectedOptions),
-                emergencyBrake);
+        buildMatrix().search(solutionConsumer, preSelectedOptions, emergencyBrake);
     }
 
     private ReferenceXCCSearch<O> buildMatrix() {
