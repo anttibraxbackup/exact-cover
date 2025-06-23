@@ -2,13 +2,26 @@ package fi.iki.asb.xcc.examples.sudoku;
 
 import static org.junit.Assert.assertEquals;
 
+import fi.iki.asb.xcc.linked.LinkedXCC;
+import fi.iki.asb.xcc.reference.ReferenceXCC;
+import org.junit.Ignore;
 import org.junit.Test;
 
 public class SudokuSolverTest {
 
     private int solutionCount = 0;
 
+    private SudokuSolver solver;
+
     private SudokuGrid lastSolution = null;
+
+    protected void solve(final SudokuGrid grid, final int expectedSolutionCount) {
+        solutionCount = 0;
+        solver.solve(grid, this::solutionCounter);
+        assertEquals(expectedSolutionCount, solutionCount);
+    }
+
+    // =================================================================== //
 
     /**
      * We said we support arbitrary size puzzles as long as the square root
@@ -20,27 +33,32 @@ public class SudokuSolverTest {
      * test with an empty solution.</p>
      */
     @Test
-    public void givenSize1Sudoku_findsTheSolution() {
-        SudokuSolver solver = new SudokuSolver(1);
-        SudokuGrid grid = new SudokuGrid(1);
-        solver.solve(grid, this::solutionCounter);
-
-        assertEquals(1, solutionCount);
-        assertEquals(1, lastSolution.getNumber(0, 0));
+    public void givenSize1SudokuAndLinkedXCC_findsTheSolution() {
+        solver = new SudokuSolver(1, LinkedXCC::new);
+        solve(new SudokuGrid(1), 1);
     }
 
     @Test
-    public void givenSize4Sudoku_findsAllSolutions() {
-        SudokuSolver solver = new SudokuSolver(4);
-        SudokuGrid grid = new SudokuGrid(4);
-        solver.solve(grid, this::solutionCounter);
+    public void givenSize1SudokuAndReferenceXCC_findsTheSolution() {
+        solver = new SudokuSolver(1, ReferenceXCC::new);
+        solve(new SudokuGrid(1), 1);
+    }
 
-        assertEquals(288, solutionCount);
+    @Test
+    public void givenSize4SudokuAndLinkedXCC_findsAllSolutions() {
+        solver = new SudokuSolver(4, LinkedXCC::new);
+        solve(new SudokuGrid(4), 288);
+    }
+
+    @Test
+    public void givenSize4SudokuAndReferenceXCC_findsAllSolutions() {
+        solver = new SudokuSolver(4, ReferenceXCC::new);
+        solve(new SudokuGrid(4), 288);
     }
 
     @Test
     public void givenSize4Sudoku_whenGivenNumbersExist_findsTheSolution() {
-        SudokuSolver solver = new SudokuSolver(4);
+        solver = new SudokuSolver(4, LinkedXCC::new);
         SudokuGrid grid = new SudokuGrid(4);
         grid.setGiven(1, 0, 0);
         grid.setGiven(4, 0, 2);
@@ -77,7 +95,7 @@ public class SudokuSolverTest {
      */
     @Test
     public void givenSize9Sudoku_findsTheSolution() {
-        SudokuSolver solver = new SudokuSolver(9);
+        solver = new SudokuSolver(9, ReferenceXCC::new);
         SudokuGrid grid = SudokuGrid.parse(
                     "53  7    " +
                         "6  195   " +

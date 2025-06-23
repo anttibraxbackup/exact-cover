@@ -1,6 +1,7 @@
 package fi.iki.asb.xcc;
 
-import fi.iki.asb.xcc.linked.LinkedXCCBuilder;
+import fi.iki.asb.xcc.linked.LinkedXCC;
+import fi.iki.asb.xcc.reference.ReferenceXCC;
 import org.junit.Test;
 
 import java.util.ArrayList;
@@ -36,9 +37,9 @@ public class WikipediaExampleTest {
 
     private final List<String> solutions = new ArrayList<>();
 
-    private XCCBuilder<String> createSolver(
-            final Function<ItemProvider<String>, XCCBuilder<String>> init) {
-        final XCCBuilder<String> xcc = init.apply(new WikipediaExample());
+    private XCC<String> createSolver(
+            final Function<ItemProvider<String>, XCC<String>> init) {
+        final XCC<String> xcc = init.apply(new WikipediaExample());
         return xcc
                 .addOption("A")
                 .addOption("B")
@@ -55,7 +56,7 @@ public class WikipediaExampleTest {
     // =================================================================== //
     // Happy path test.
 
-    public void runBasicTest(XCCBuilder<String> xcc) {
+    public void runBasicTest(XCC<String> xcc) {
         xcc.search(this::solutionConsumer);
         assertEquals(1, solutions.size());
         assertEquals("B,D,F", solutions.getFirst());
@@ -63,7 +64,12 @@ public class WikipediaExampleTest {
 
     @Test
     public void givenLinkedXcc_shouldFindSolution() {
-        runBasicTest(createSolver(LinkedXCCBuilder::new));
+        runBasicTest(createSolver(LinkedXCC::new));
+    }
+
+    @Test
+    public void givenReferenceXcc_shouldFindSolution() {
+        runBasicTest(createSolver(ReferenceXCC::new));
     }
 
     // =================================================================== //
@@ -71,7 +77,15 @@ public class WikipediaExampleTest {
 
     @Test
     public void givenLinkedXcc_shouldFindSolutionTwice() {
-        XCCBuilder<String> solver = createSolver(LinkedXCCBuilder::new);
+        XCC<String> solver = createSolver(LinkedXCC::new);
+        runBasicTest(solver);
+        solutions.clear();
+        runBasicTest(solver);
+    }
+
+    @Test
+    public void givenReferenceXcc_shouldFindSolutionTwice() {
+        XCC<String> solver = createSolver(ReferenceXCC::new);
         runBasicTest(solver);
         solutions.clear();
         runBasicTest(solver);

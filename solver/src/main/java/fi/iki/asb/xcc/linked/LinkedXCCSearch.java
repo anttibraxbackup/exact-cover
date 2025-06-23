@@ -18,7 +18,7 @@ import java.util.function.Consumer;
  *     might be a class that represents "placing a number in a given row,
  *     column location".
  */
-public final class LinkedXCCSearch<O> {
+final class LinkedXCCSearch<O> {
 
     /**
      * A secret color that is used as a marker for items that have been
@@ -152,10 +152,10 @@ public final class LinkedXCCSearch<O> {
         Objects.requireNonNull(solutionConsumer);
         Objects.requireNonNull(emergencyBrake);
 
-        // Find the distinct set of columns that are covered by the
-        // pre-selected options and cover them.
-        final List<Column<O>> preSelectedColumns = getPreSelectedColumns(preSelectedOptions);
-        preSelectedColumns.forEach(this::coverItem);
+        // Find the columns that are covered by the pre-selected options
+        // and cover them.
+        getPreSelectedColumns(preSelectedOptions)
+                .forEach(this::coverItem);
 
         this.solution = new LinkedList<>();
         this.solutionConsumer = solutionConsumer;
@@ -404,10 +404,10 @@ public final class LinkedXCCSearch<O> {
     }
 
     /**
-     * Find the columns that need to be hidden because of the pre-selected
-     * items.
+     * Cover the columns that need to be hidden because of the
+     * pre-selected items.
      */
-    private List<Column<O>> getPreSelectedColumns(
+    private Set<Column<O>> getPreSelectedColumns(
             final Set<O> preSelectedOptions) {
         final Set<Column<O>> preSelectedColumns = new HashSet<>();
 
@@ -422,6 +422,6 @@ public final class LinkedXCCSearch<O> {
             }
         }
 
-        return new ArrayList<>(preSelectedColumns);
+        return preSelectedColumns;
     }
 }

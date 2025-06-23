@@ -1,6 +1,7 @@
 package fi.iki.asb.xcc;
 
-import fi.iki.asb.xcc.linked.LinkedXCCBuilder;
+import fi.iki.asb.xcc.linked.LinkedXCC;
+import fi.iki.asb.xcc.reference.ReferenceXCC;
 import org.junit.Test;
 
 import java.util.ArrayList;
@@ -74,9 +75,9 @@ public class AuxiliaryTest {
 
     private final List<String> solutions = new ArrayList<>();
 
-    private XCCBuilder<String> createSolver(
-            final Function<ItemProvider<String>, XCCBuilder<String>> init) {
-        final XCCBuilder<String> xcc = init.apply(new MultipleSolutionExample());
+    private XCC<String> createSolver(
+            final Function<ItemProvider<String>, XCC<String>> init) {
+        final XCC<String> xcc = init.apply(new MultipleSolutionExample());
         return xcc
                 .addOption("A")
                 .addOption("B")
@@ -96,7 +97,7 @@ public class AuxiliaryTest {
         emergencyBrake.set(true);
     }
 
-    public void runEmergencyBrakeTest(XCCBuilder<String> xcc) {
+    public void runEmergencyBrakeTest(XCC<String> xcc) {
         xcc.search(this::emergencyBrakingSolutionConsumer, emergencyBrake::get);
         assertEquals(1, solutions.size());
         assertEquals("A,B", solutions.getFirst());
@@ -104,7 +105,12 @@ public class AuxiliaryTest {
 
     @Test
     public void givenLinkedXcc_shouldPullEmergencyBrake() {
-        runEmergencyBrakeTest(createSolver(LinkedXCCBuilder::new));
+        runEmergencyBrakeTest(createSolver(LinkedXCC::new));
+    }
+
+    @Test
+    public void givenReferenceXcc_shouldPullEmergencyBrake() {
+        runEmergencyBrakeTest(createSolver(ReferenceXCC::new));
     }
 
     // =================================================================== //

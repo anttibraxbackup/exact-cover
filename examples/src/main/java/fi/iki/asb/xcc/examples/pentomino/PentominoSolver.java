@@ -1,7 +1,7 @@
 package fi.iki.asb.xcc.examples.pentomino;
 
-import fi.iki.asb.xcc.linked.LinkedXCCBuilder;
-import fi.iki.asb.xcc.XCCBuilder;
+import fi.iki.asb.xcc.linked.LinkedXCC;
+import fi.iki.asb.xcc.XCC;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -11,13 +11,13 @@ public class PentominoSolver {
 
 	private final int height;
 	private final int width;
-	private XCCBuilder<PentominoPlacement> xcc;
+	private XCC<PentominoPlacement> xcc;
 	private final Consumer<PentominoGrid> solutionConsumer;
 
 	public PentominoSolver(
 			final int width,
 			final Consumer<PentominoGrid> solutionConsumer,
-			final Function<PentominoItemProvider, XCCBuilder<PentominoPlacement>> xccInitializer) {
+			final Function<PentominoItemProvider, XCC<PentominoPlacement>> xccInitializer) {
 		height = 60 / width;
 		if (height * width != 60) {
 			throw new IllegalArgumentException(STR."Illegal width [\{width}]");
@@ -33,7 +33,7 @@ public class PentominoSolver {
 	public PentominoSolver(
 			final int width,
 			final Consumer<PentominoGrid> solutionConsumer) {
-		this(width, solutionConsumer, LinkedXCCBuilder::new);
+		this(width, solutionConsumer, LinkedXCC::new);
 	}
 
 	public void solve() {

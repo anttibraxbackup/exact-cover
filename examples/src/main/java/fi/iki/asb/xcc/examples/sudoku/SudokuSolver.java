@@ -1,10 +1,9 @@
 package fi.iki.asb.xcc.examples.sudoku;
 
-import fi.iki.asb.xcc.linked.LinkedXCCBuilder;
-import fi.iki.asb.xcc.XCCBuilder;
+import fi.iki.asb.xcc.linked.LinkedXCC;
+import fi.iki.asb.xcc.XCC;
 import fi.iki.asb.xcc.examples.sudoku.option.PlaceNumber;
 
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -58,17 +57,17 @@ public class SudokuSolver {
 
     // =================================================================== //
 
-    private XCCBuilder<PlaceNumber> xcc;
+    private XCC<PlaceNumber> xcc;
 
     private final SudokuGrid solution;
 
     public SudokuSolver(int size) {
-        this(size, LinkedXCCBuilder::new);
+        this(size, LinkedXCC::new);
     }
 
     public SudokuSolver(
             final int size,
-            final Function<SudokuItemProvider, XCCBuilder<PlaceNumber>> xccInitializer) {
+            final Function<SudokuItemProvider, XCC<PlaceNumber>> xccInitializer) {
         solution = new SudokuGrid(size);
         xcc = xccInitializer.apply(new SudokuItemProvider(size));
         initializeConstraints();

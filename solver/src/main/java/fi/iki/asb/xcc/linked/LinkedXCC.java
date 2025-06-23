@@ -2,7 +2,7 @@ package fi.iki.asb.xcc.linked;
 
 import fi.iki.asb.xcc.ItemProvider;
 import fi.iki.asb.xcc.SecondaryItem;
-import fi.iki.asb.xcc.XCCBuilder;
+import fi.iki.asb.xcc.XCC;
 import fi.iki.asb.xcc.linked.LinkedXCCSearch.Column;
 import fi.iki.asb.xcc.linked.LinkedXCCSearch.Node;
 
@@ -10,17 +10,17 @@ import java.util.*;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
-public final class LinkedXCCBuilder<O> implements XCCBuilder<O> {
+public final class LinkedXCC<O> implements XCC<O> {
 
     private final ItemProvider<O> itemProvider;
 
     private final Map<O, List<Object>> optionItems;
 
-    public LinkedXCCBuilder(final ItemProvider<O> itemProvider) {
+    public LinkedXCC(final ItemProvider<O> itemProvider) {
         this(itemProvider, new HashMap<>());
     }
 
-    private LinkedXCCBuilder(
+    private LinkedXCC(
             final ItemProvider<O> itemProvider,
             final Map<O, List<Object>> optionItems) {
         this.itemProvider = itemProvider;
@@ -28,7 +28,7 @@ public final class LinkedXCCBuilder<O> implements XCCBuilder<O> {
     }
 
     @Override
-    public LinkedXCCBuilder<O> addOption(final O option) {
+    public LinkedXCC<O> addOption(final O option) {
         if (optionItems.containsKey(option)) {
             throw new IllegalStateException(STR."Duplicate option [\{option}]");
         }
@@ -36,7 +36,7 @@ public final class LinkedXCCBuilder<O> implements XCCBuilder<O> {
         final var optionItems = new HashMap<>(this.optionItems);
         optionItems.put(option, new ArrayList<>(itemProvider.from(option)));
 
-        return new LinkedXCCBuilder<>(itemProvider, optionItems);
+        return new LinkedXCC<>(itemProvider, optionItems);
     }
 
     @Override
@@ -44,9 +44,7 @@ public final class LinkedXCCBuilder<O> implements XCCBuilder<O> {
             final Consumer<List<O>> solutionConsumer,
             final Set<O> preSelectedOptions,
             final BooleanSupplier emergencyBrake) {
-        final Column<O> head = buildMatrix();
-        final LinkedXCCSearch<O> xcc = new LinkedXCCSearch<>(head);
-        xcc.search(
+        buildMatrix().search(
                 solutionConsumer,
                 new HashSet<>(preSelectedOptions),
                 emergencyBrake);
@@ -55,7 +53,7 @@ public final class LinkedXCCBuilder<O> implements XCCBuilder<O> {
     /**
      * Build matrix and return the column head.
      */
-    private Column<O> buildMatrix() {
+    private LinkedXCCSearch<O> buildMatrix() {
         // A permanent token that is on the left side of the first primary
         // item column. If the matrix is empty, <code>primaryHead.right</code>
         // points back to itself.
@@ -100,7 +98,7 @@ public final class LinkedXCCBuilder<O> implements XCCBuilder<O> {
             }
         }
 
-        return primaryHead;
+        return new LinkedXCCSearch<>(primaryHead);
     }
 
     /**

@@ -11,6 +11,9 @@ package fi.iki.asb.xcc;
  * item (and two nulls are not equal). Secondary items that have color can
  * be covered unlimited times as long as all the instances of the same
  * secondary item in the solution have the same color.</p>
+ *
+ * <p>Secondary items that have a color must not include the color attribute
+ * in the equals and hasCode methods.</p>
  */
 public interface SecondaryItem {
 

@@ -1,6 +1,6 @@
 package fi.iki.asb.xcc.examples.words;
 
-import fi.iki.asb.xcc.XCCBuilder;
+import fi.iki.asb.xcc.XCC;
 import fi.iki.asb.xcc.examples.words.option.WordPlacement;
 
 import java.util.List;
@@ -15,14 +15,14 @@ public final class WordsSolver {
 
     private final int height;
 
-    private XCCBuilder<WordPlacement> xcc;
+    private XCC<WordPlacement> xcc;
 
     private final WordsSolutionConsumer solutionConsumer;
 
     public WordsSolver(
             final int width,
             final int height,
-            final Function<WordsItemProvider, XCCBuilder<WordPlacement>> xccInitializer) {
+            final Function<WordsItemProvider, XCC<WordPlacement>> xccInitializer) {
         this.width = width;
         this.height = height;
         this.xcc = xccInitializer.apply(new WordsItemProvider());
