@@ -62,12 +62,6 @@ https://gitlab.com/antti.brax/exact-cover/-/blob/main/src/main/solver/java/fi/ik
 and hashCode. I.e. two items that represent the same constraint with different color
 must always be equal.
 
-## Tests
-
-Run performance tests by executing command
-
-    $ mvn jmh:benchmark
-
 ## Show Me the Code
 
  * [XCCBuilder.java](https://gitlab.com/antti.brax/exact-cover/-/blob/main/solver/src/main/java/fi/iki/asb/xcc/XCCBuilder.java): A common interface for XCC implementations.
@@ -80,11 +74,29 @@ Run performance tests by executing command
 
 ## Notes
 
+### Performance
+
+Run performance tests by executing command
+
+    $ mvn jmh:benchmark
+
+The performance of the reference implementation looks pretty abysmal compared
+to the linked version. I have a feeling that this is caused by the heavy matrix
+initialization code in the reference. Earlier version of the test did not take
+the matrix initialization into account and there the reference implementation
+blew the doors off the linked version. That seemed like an unrealistic situation
+as one doesn't run the same problem time and time again on the same matrix. Using
+the N queens problem as the performance benchmark probably is too simplistic of
+a problem to provide representative results.
+
+### Fluent interfaces
+
 I have toyed with making the internal data structure of LinkedXCC to use
-streams and first class functions but while they reduce duplication in the
-code they also make the solver several times slower than the raw for-loops
-(each lambda is a method call that involves pushing and popping parameters
-to the stack).
+streams and first class functions but while they reduce duplication and make
+the code easier to read they also make the solver several times slower than
+with the raw for-loops. This is because each lambda is a method call that
+involves pushing and popping parameters to the stack and these are called in
+an extremely tight loop inside the algorithm.
 
     for (Node<O> n1 = n.right; n1 != n; n1 = n1.right) {
         commitItem(n1);
@@ -92,7 +104,19 @@ to the stack).
 
 vs.
 
-    n1.stream(Node::right).forEach(this::commitItem);
+    n1.stream(Node::right)
+      .forEach(this::commitItem);
+
+### Parallel execution
+
+Parallel search "*should*" be fairly "*easy*" to add to the reference
+implementation. The idea is that every time an option is added to the solution in
+[recursiveSearch()](https://gitlab.com/antti.brax/exact-cover/-/blob/main/solver/src/main/java/fi/iki/asb/xcc/reference/ReferenceXCCSearch.java#L207)-method, 
+we check if there is a slot available in a parallel executor. If yes, we create
+a copy of the current state of the ReferenceXCCSearch object and pass the method
+call to recursiveSearch() as a task to the executor. Some steps probably must be
+taken to prevent the tail end of the execution from being bogged down on matrix
+copy operations. I'll burn that bridge when I get there.
 
 ## License
 
