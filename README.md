@@ -70,9 +70,9 @@ Run performance tests by executing command
 
 ## Show Me the Code
 
- * [XCC.java](https://gitlab.com/antti.brax/exact-cover/-/blob/main/solver/src/main/java/fi/iki/asb/xcc/XCC.java): A common interface for XCC implementations.
- * [LinkedXCC.java](https://gitlab.com/antti.brax/exact-cover/-/blob/main/solver/src/main/java/fi/iki/asb/xcc/LinkedXCC.java): Implementation that uses pointers for the doubly linked matrix. 
- * [ReferenceXCC.java](https://gitlab.com/antti.brax/exact-cover/-/blob/main/solver/src/main/java/fi/iki/asb/xcc/ReferenceXCC.java): Recreation of Knuth's array based solver.
+ * [XCCBuilder.java](https://gitlab.com/antti.brax/exact-cover/-/blob/main/solver/src/main/java/fi/iki/asb/xcc/XCCBuilder.java): A common interface for XCC implementations.
+ * [https://gitlab.com/antti.brax/exact-cover/-/blob/main/solver/src/main/java/fi/iki/asb/xcc/linked/LinkedXCCBuilder.java](https://gitlab.com/antti.brax/exact-cover/-/blob/main/solver/src/main/java/fi/iki/asb/xcc/LinkedXCC.java): Implementation that uses pointers for the doubly linked matrix. 
+ * [ReferenceXCC.java](https://gitlab.com/antti.brax/exact-cover/-/blob/main/solver/src/main/java/fi/iki/asb/xcc/reference/ReferenceXCCBuilder.java): Recreation of Knuth's array based solver.
  * [Sudoku solver](https://gitlab.com/antti.brax/exact-cover/-/tree/main/examples/src/main/java/fi/iki/asb/xcc/examples/sudoku)
  * [Pentomino solver](https://gitlab.com/antti.brax/exact-cover/-/blob/main/examples/src/main/java/fi/iki/asb/xcc/examples/pentomino)
  * [N-queens solver](https://gitlab.com/antti.brax/exact-cover/-/blob/main/examples/src/main/java/fi/iki/asb/xcc/examples/queen)
