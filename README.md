@@ -30,24 +30,35 @@ queries the ItemProvider for the relevant items.
 
 ### Options
 
-The implementation does not place any restrictions on the objects used to
-represent options. They can be fully fledged Java domain objects that represent
-the action being done when the option is included in the solution or Strings
-or Integers if they are sufficient. The only requirement is that an option
-can be mapped to items consistently.
+Option objects represent choices that can be made when solving a problem.
 
 For example, the sample implementation of the [N queens problem](
 https://gitlab.com/antti.brax/exact-cover/-/blob/main/examples/src/main/java/fi/iki/asb/xcc/examples/queen)
 solver defines the option as "[placing a queen](https://gitlab.com/antti.brax/exact-cover/-/blob/main/examples/src/main/java/fi/iki/asb/xcc/examples/queen/option/QueenPlacement.java)
-into a specific location on the chess board" (e.g. "queen to d6"). The option
-item mapper receives the option and calculates the row-, column- and diagonals
-that the placement covers.
+into a specific row/column location on the chess board" (e.g. "queen to d6").
+The option item mapper receives the option and calculates the row-, column-
+and diagonals that the placement covers.
+
+The implementation does not place any restrictions on the objects used to
+represent options. They can be Strings, Integers or fully fledged Java domain
+objects that represent the action being done when the option is included in
+the solution. The only requirement is that an option can be mapped to items
+consistently.
 
 ### Items
 
+Items represent the restrictions that choosing an option fulfills.
+
+For example, the N queens problem solver defines items "queen occupies column",
+"queen occupies row", "queen occupies diagonal" and "queen occupies reverse
+diagonal" for each optional. The first two are primary items, which means that
+all of them must be fulfilled exactly once for the solution to be complete. The
+latter two are secondary items, which means that they must be fulfilled no more
+than once (some diagonals can be left unoccupied).
+
 For primary items, the only restriction is that they implement the equals and hashCode
 methods correctly. Secondary items must also implement the [SecondaryItem](
-https://gitlab.com/antti.brax/exact-cover/-/blob/main/src/main/solver/java/fi/iki/asb/xcc/SecondaryItem.java) iterface and ensure that a possible color attribute is not included in equals
+https://gitlab.com/antti.brax/exact-cover/-/blob/main/src/main/solver/java/fi/iki/asb/xcc/SecondaryItem.java) interface and ensure that a possible color attribute is not included in equals
 and hashCode. I.e. two items that represent the same constraint with different color
 must always be equal.
 
@@ -66,6 +77,22 @@ Run performance tests by executing command
  * [Pentomino solver](https://gitlab.com/antti.brax/exact-cover/-/blob/main/examples/src/main/java/fi/iki/asb/xcc/examples/pentomino)
  * [N-queens solver](https://gitlab.com/antti.brax/exact-cover/-/blob/main/examples/src/main/java/fi/iki/asb/xcc/examples/queen)
  * [Word box solver](https://gitlab.com/antti.brax/exact-cover/-/blob/main/examples/src/main/java/fi/iki/asb/xcc/examples/words)
+
+## Notes
+
+I have toyed with making the internal data structure of LinkedXCC to use
+streams and first class functions but while they reduce duplication in the
+code they also make the solver several times slower than the raw for-loops
+(each lambda is a method call that involves pushing and popping parameters
+to the stack).
+
+    for (Node<O> n1 = n.right; n1 != n; n1 = n1.right) {
+        commitItem(n1);
+    }
+
+vs.
+
+    n1.stream(Node::right).forEach(this::commitItem);
 
 ## License
 

@@ -1,11 +1,12 @@
 package fi.iki.asb.xcc.examples.sudoku;
 
-import fi.iki.asb.xcc.XCC;
-import fi.iki.asb.xcc.LinkedXCC;
+import fi.iki.asb.xcc.XCCBuilder;
+import fi.iki.asb.xcc.linked.LinkedXCCBuilder;
 import fi.iki.asb.xcc.examples.sudoku.option.PlaceNumber;
 
-import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -45,9 +46,8 @@ public class SudokuSolver {
                     solution.setGuess(sc.number(), row, column);
                 } else {
                     if (solution.getNumber(row, column) != sc.number()) {
-                        throw new IllegalArgumentException("Attempt "
-                                + "to overwrite given at [" + row + ","
-                                + column + "] with [" + sc.number() + "]");
+                        throw new IllegalArgumentException(
+                                STR."Attempt to overwrite given at [\{row},\{column}] with [\{sc.number()}]");
                     }
                 }
             });
@@ -57,17 +57,19 @@ public class SudokuSolver {
 
     // =================================================================== //
 
-    private final XCC<PlaceNumber> xcc;
+    private XCCBuilder<PlaceNumber> xcc;
 
     private final SudokuGrid solution;
 
     public SudokuSolver(int size) {
-        this(size, LinkedXCC::new);
+        this(size, LinkedXCCBuilder::new);
     }
 
-    public SudokuSolver(int size, final Function<SudokuItemProvider, XCC<PlaceNumber>> xccInitializer) {
-        this.solution = new SudokuGrid(size);
-        this.xcc = xccInitializer.apply(new SudokuItemProvider(size));
+    public SudokuSolver(
+            final int size,
+            final Function<SudokuItemProvider, XCCBuilder<PlaceNumber>> xccInitializer) {
+        solution = new SudokuGrid(size);
+        xcc = xccInitializer.apply(new SudokuItemProvider(size));
         initializeConstraints();
     }
 
@@ -76,7 +78,7 @@ public class SudokuSolver {
         for (int row = 0; row < size; row++) {
             for (int col = 0; col < size; col++) {
                 for (int number = 1; number <= size; number++) {
-                    xcc.addOption(new PlaceNumber(number, row, col));
+                    xcc = xcc.addOption(new PlaceNumber(number, row, col));
                 }
             }
         }
@@ -126,13 +128,13 @@ public class SudokuSolver {
 
         final int size = solution.getSize();
         if (givenNumbers.getSize() != size) {
-            throw new IllegalArgumentException("Incompatible size ["
-                    + givenNumbers.getSize() + "] expected [" + size + "]");
+            throw new IllegalArgumentException(
+                    STR."Incompatible size [\{givenNumbers.getSize()}] expected [\{size}]");
         }
 
         final Consumer<List<PlaceNumber>> solutionMapper =
                 new SolutionMapper(solution, sudokuGridConsumer);
-        final List<PlaceNumber> preSelectedOptions = getGivenNumbers(givenNumbers);
+        final Set<PlaceNumber> preSelectedOptions = getGivenNumbers(givenNumbers);
         xcc.search(solutionMapper, preSelectedOptions, emergencyBrake);
     }
 
@@ -140,9 +142,9 @@ public class SudokuSolver {
      * Load the given numbers into a list, so they can be passed on
      * to XCC.
      */
-    private List<PlaceNumber> getGivenNumbers(final SudokuGrid grid) {
+    private Set<PlaceNumber> getGivenNumbers(final SudokuGrid grid) {
         final int size = grid.getSize();
-        final List<PlaceNumber> givenNumbers = new ArrayList<>();
+        final Set<PlaceNumber> givenNumbers = new HashSet<>();
         for (int row = 0; row < size; row++) {
             for (int col = 0; col < size; col++) {
                 int givenNumber = grid.getNumber(row, col);

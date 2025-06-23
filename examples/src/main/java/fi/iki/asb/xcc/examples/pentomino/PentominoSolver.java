@@ -1,9 +1,7 @@
 package fi.iki.asb.xcc.examples.pentomino;
 
-import fi.iki.asb.xcc.XCC;
-import fi.iki.asb.xcc.LinkedXCC;
-import fi.iki.asb.xcc.examples.queen.QueenItemProvider;
-import fi.iki.asb.xcc.examples.queen.option.QueenPlacement;
+import fi.iki.asb.xcc.XCCBuilder;
+import fi.iki.asb.xcc.linked.LinkedXCCBuilder;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -13,16 +11,16 @@ public class PentominoSolver {
 
 	private final int height;
 	private final int width;
-	private final XCC<PentominoPlacement> xcc;
+	private XCCBuilder<PentominoPlacement> xcc;
 	private final Consumer<PentominoGrid> solutionConsumer;
 
 	public PentominoSolver(
 			final int width,
 			final Consumer<PentominoGrid> solutionConsumer,
-			final Function<PentominoItemProvider, XCC<PentominoPlacement>> xccInitializer) {
+			final Function<PentominoItemProvider, XCCBuilder<PentominoPlacement>> xccInitializer) {
 		height = 60 / width;
 		if (height * width != 60) {
-			throw new IllegalArgumentException("Illegal width [" + width + "]");
+			throw new IllegalArgumentException(STR."Illegal width [\{width}]");
 		}
 
 		this.width = width;
@@ -35,7 +33,7 @@ public class PentominoSolver {
 	public PentominoSolver(
 			final int width,
 			final Consumer<PentominoGrid> solutionConsumer) {
-		this(width, solutionConsumer, LinkedXCC::new);
+		this(width, solutionConsumer, LinkedXCCBuilder::new);
 	}
 
 	public void solve() {
@@ -85,7 +83,7 @@ public class PentominoSolver {
 
 		for (int row = 0; row < maxRow; row++) {
 			for (int col = 0; col < maxCol; col++) {
-				xcc.addOption(new PentominoPlacement(p, row, col));
+				xcc = xcc.addOption(new PentominoPlacement(p, row, col));
 			}
 		}
 	}

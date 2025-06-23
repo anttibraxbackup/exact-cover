@@ -1,4 +1,6 @@
-package fi.iki.asb.xcc;
+package fi.iki.asb.xcc.linked;
+
+import fi.iki.asb.xcc.XCCTrace;
 
 import java.util.*;
 import java.util.function.BooleanSupplier;
@@ -16,7 +18,7 @@ import java.util.function.Consumer;
  *     might be a class that represents "placing a number in a given row,
  *     column location".
  */
-public final class LinkedXCC<O> implements XCC<O> {
+final class LinkedXCCSearch<O> {
 
     /**
      * A secret color that is used as a marker for items that have been
@@ -32,7 +34,7 @@ public final class LinkedXCC<O> implements XCC<O> {
      * @param <OO>
      *     The type associated to options.
      */
-    private static class Node<OO> {
+    static class Node<OO> {
         final Column<OO> column;
         final OO option;
         Node<OO> up, down, left, right;
@@ -53,7 +55,7 @@ public final class LinkedXCC<O> implements XCC<O> {
      *     the column. It provides type safety for when the nodes in the
      *     column are accessed.
      */
-    private static class Column<OO> extends Node<OO> {
+    static class Column<OO> extends Node<OO> {
         final Object item;
 
         /**
@@ -70,52 +72,18 @@ public final class LinkedXCC<O> implements XCC<O> {
 
         @Override
         public String toString() {
-            return "Column{" +
-                    "name=\"" + item + "\"" +
-                    ", size=" + size +
-                    '}';
+            return STR."Column{name=\"\{item}\", size=\{size}}";
         }
     }
 
     // =================================================================== //
 
     /**
-     * Mapper that creates items for options.
-     */
-    private final ItemProvider<O> itemProvider;
-
-    /**
      * A permanent token that is on the left side of the first primary
      * item column. If the matrix is empty, <code>primaryHead.right</code>
      * points back to itself.
      */
-    private final Column<O> primaryHead = new Column<>(
-            "primaryHead");
-
-    /**
-     * A permanent token that is on the left side of the first secondary
-     * item column. This is not used during search, it exists to simplify
-     * matrix initialization.
-     */
-    private final Column<O> secondaryHead = new Column<>(
-            "secondaryHead");
-
-    /**
-     * Columns mapped by their items to simplify matrix initialization.
-     * This map is not used when the actual algorithm is running. Items
-     * are created by the <code>ObjectItemMapper</code>.
-     */
-    private final Map<Object, Column<O>> itemColumns
-            = new HashMap<>();
-
-    /**
-     * Is the matrix dirty? This is set to <code>true</code> when the
-     * algorithm starts and restored back to <code>false</code> when it
-     * finishes successfully. If the execution is interrupted by an
-     * exception, the flag is left "dirty" and subsequent executions
-     * are prevented.
-     */
-    private boolean dirty = false;
+    private final Column<O> primaryHead;
 
     /**
      * Current solution. Cleared when algorithm finishes. Although the
@@ -145,94 +113,13 @@ public final class LinkedXCC<O> implements XCC<O> {
 
     /**
      * Create a new instance.
-     *
-     * @param itemProvider
-     *      Mapper that creates the items that are covered by each option that
-     *      is added to the matrix.
      */
-    public LinkedXCC(final ItemProvider<O> itemProvider) {
-        this.itemProvider = itemProvider;
+    LinkedXCCSearch(final Column<O> head) {
+        this.primaryHead = head;
     }
 
-    @Override
-    public void setTrace(XCCTrace trace) {
+    void setTrace(XCCTrace trace) {
         this.trace = trace;
-    }
-
-    @Override
-    public boolean isDirty() {
-        return dirty;
-    }
-
-    // =================================================================== //
-    // Matrix initialization operations.
-
-    /**
-     * Add an option. The items covered by the option are generated using
-     * the <code>OptionItemMapper</code>.
-     *
-     * @throws IllegalStateException
-     * 		A previous <code>search</code> was interrupted by an exception
-     *      and the matrix was left dirty. The XCC instance must be
-     *      recreated.
-     */
-    @Override
-    public void addOption(final O option) {
-        ensureClean();
-
-        // Needed for linking nodes horizontally.
-        Node<O> previousNode = null;
-
-        // Get the items covered by this option from the mapper and add
-        // each one to the matrix.
-        for (Object item: itemProvider.from(option)) {
-            final Column<O> column = getOrCreateColumn(item);
-            final Node<O> newNode = new Node<>(column, option);
-
-            if (isSecondary(item)) {
-                newNode.color = ((SecondaryItem) item).getColor();
-            }
-
-            // Add new node to the column.
-            newNode.down = column;
-            newNode.up = column.up;
-            column.up.down = newNode;
-            column.up = newNode;
-            column.size++;
-
-            // Add new node to the row.
-            if (previousNode != null) {
-                newNode.right = previousNode.right;
-                newNode.left = previousNode;
-                previousNode.right.left = newNode;
-                previousNode.right = newNode;
-            }
-            previousNode = newNode;
-        }
-    }
-
-    /**
-     * Get the column for a new item or create it if one does not exist yet.
-     */
-    private Column<O> getOrCreateColumn(final Object item) {
-        Column<O> column = itemColumns.get(item);
-        if (column == null) {
-            column = new Column<>(item);
-
-            // Secondary items are not mapped to the header row. Thus, they
-            // get ignored when the search method checks if the matrix is
-            // empty.
-            final Column<O> head = isPrimary(item)
-                    ? primaryHead
-                    : secondaryHead;
-            column.left = head.left;
-            column.right = head;
-            head.left.right = column;
-            head.left = column;
-
-            itemColumns.put(item, column);
-        }
-        return column;
     }
 
     // =================================================================== //
@@ -244,12 +131,6 @@ public final class LinkedXCC<O> implements XCC<O> {
      *
      * @param solutionConsumer
      *        The consumer which collects the results. Cannot be null.
-     *
-     * @param preSelectedOptions
-     *      The options that are pre-selected to be part of the solution
-     *      (for example the initial numbers given in a sudoku puzzle).
-     *      This object will be reused as the container for solutions
-     *      found by the algorithm. Cannot be null. Can be empty.
      *
      * @param emergencyBrake
      *      A boolean supplier which is periodically checked to prevent
@@ -264,45 +145,30 @@ public final class LinkedXCC<O> implements XCC<O> {
      *      and the matrix was left dirty. The XCC instance must be
      *      recreated.
      */
-    @Override
-    public void search(
+    void search(
             final Consumer<List<O>> solutionConsumer,
-            final List<O> preSelectedOptions,
+            final Set<O> preSelectedOptions,
             final BooleanSupplier emergencyBrake) {
-        Objects.requireNonNull(preSelectedOptions);
         Objects.requireNonNull(solutionConsumer);
         Objects.requireNonNull(emergencyBrake);
 
-        ensureClean();
-        dirty = true;
+        // Find the columns that are covered by the pre-selected options
+        // and cover them.
+        getPreSelectedColumns(preSelectedOptions)
+                .forEach(this::coverItem);
 
-        // Find the distinct set of items that are covered by the
-        // pre-selected options and cover them.
-        final List<Object> hiddenItems = collectHiddenItems(
-                preSelectedOptions);
-        hiddenItems.forEach(i -> coverItem(itemColumns.get(i)));
+        this.solution = new LinkedList<>();
+        this.solutionConsumer = solutionConsumer;
+        this.emergencyBrake = emergencyBrake;
 
-        try {
-            this.solution = new LinkedList<>(preSelectedOptions);
-            this.solutionConsumer = solutionConsumer;
-            this.emergencyBrake = emergencyBrake;
-
-            if (trace != null) {
-                trace.onSearchStarted();
-            }
-
-            recursiveSearch();
-        } finally {
-            this.solution = null;
-            this.solutionConsumer = null;
-            this.emergencyBrake = null;
+        if (trace != null) {
+            trace.onSearchStarted();
         }
 
-        // Uncover the initial hidden columns in reverse order to restore
-        // the matrix to original state.
-        hiddenItems.reversed().forEach(i -> uncoverItem(itemColumns.get(i)));
+        recursiveSearch();
 
-        dirty = false;
+        // This is a disposable object so there is no need to clear the
+        // state.
     }
 
     /**
@@ -537,45 +403,25 @@ public final class LinkedXCC<O> implements XCC<O> {
         }
     }
 
-    // =================================================================== //
-    // Auxiliary methods.
-
     /**
-     * Collect hidden items from the pre-selected options.
+     * Cover the columns that need to be hidden because of the
+     * pre-selected items.
      */
-    private List<Object> collectHiddenItems(
-            final Collection<O> preSelectedOptions) {
+    private Set<Column<O>> getPreSelectedColumns(
+            final Set<O> preSelectedOptions) {
+        final Set<Column<O>> preSelectedColumns = new HashSet<>();
 
-        // Gather distinct items that should be hidden.
-        return preSelectedOptions.stream()
-                .map(itemProvider::from)
-                .flatMap(Collection::stream)
-                .distinct()
-                .toList();
-    }
+        for (var c = primaryHead.right; c != primaryHead; c = c.right) {
+            final Column<O> column = (Column<O>) c;
 
-    /**
-     * Is the item a primary item.
-     */
-    private boolean isPrimary(Object item) {
-        return ! (item instanceof SecondaryItem);
-    }
-
-    /**
-     * Is the item a secondary item.
-     */
-    private boolean isSecondary(Object item) {
-        return (item instanceof SecondaryItem);
-    }
-
-    /**
-     * Called when the matrix is expected to be clean.
-     *
-     * @throws IllegalStateException If the matrix is not clean.
-     */
-    private void ensureClean() {
-        if (dirty) {
-            throw new IllegalStateException("matrix is dirty");
+            for (var n = c.down; n != c; n = n.down) {
+                if (preSelectedOptions.contains(n.option)) {
+                    preSelectedColumns.add(column);
+                    break;
+                }
+            }
         }
+
+        return preSelectedColumns;
     }
 }
