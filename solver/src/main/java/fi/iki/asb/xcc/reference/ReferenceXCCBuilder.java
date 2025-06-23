@@ -10,6 +10,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -41,7 +42,7 @@ public class ReferenceXCCBuilder<O> implements XCCBuilder<O> {
         final var optionItems = new HashMap<>(this.optionItems);
         optionItems.put(option, new ArrayList<>(itemProvider.from(option)));
 
-        return this;
+        return new ReferenceXCCBuilder<>(itemProvider, optionItems);
     }
 
     @Override
@@ -61,7 +62,7 @@ public class ReferenceXCCBuilder<O> implements XCCBuilder<O> {
         final List<Integer> ULINK = new ArrayList<>();
         final List<Integer> DLINK = new ArrayList<>();
         final List<Object> COLOR = new ArrayList<>();
-        final List<Object> OPTION = new ArrayList<>();
+        final List<O> OPTION = new ArrayList<>();
 
         // Add header elements.
         NAME.add("header");

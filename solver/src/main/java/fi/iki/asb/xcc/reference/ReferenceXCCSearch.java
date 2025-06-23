@@ -91,25 +91,14 @@ final class ReferenceXCCSearch<O> {
     // =================================================================== //
 
     /**
-     * Current solution. Cleared when algorithm finishes. Although the
-     * solution is only needed during the execution of the search, it
-     * is stored as an instance field to reduce the number of parameters
-     * that need to be stored in stack during the recursive calls.
+     * The solution is built to this list as the search progresses. Once
+     * there are no more items to choose from (the header is empty), this
+     * list contains a complete solution.
      */
     private List<O> solution;
 
-    /**
-     * Current solution consumer. Cleared when algorithm finishes. As with
-     * <code>solution</code> this is stored as an instance field to reduce
-     * the number of parameters in the recursive calls.
-     */
     private Consumer<List<O>> solutionConsumer;
 
-    /**
-     * Current emergency brake. Cleared when algorithm finishes. As with
-     * <code>solution</code> this is stored as an instance field to reduce
-     * the number of parameters in the recursive calls.
-     */
     private BooleanSupplier emergencyBrake;
 
     private XCCTrace trace = null;

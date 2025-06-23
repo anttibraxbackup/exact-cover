@@ -88,8 +88,10 @@ public class AuxiliaryTest {
     // =================================================================== //
     // Test that emergency brake works.
 
-    // The emergencyBrake is set to true after the first solution has been
-    // found.
+    /**
+     * The emergency brake is set to true after the first solution has been
+     * found.
+     */
     private final AtomicBoolean emergencyBrake = new AtomicBoolean(false);
 
     private void emergencyBrakingSolutionConsumer(List<String> solution) {
