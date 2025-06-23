@@ -82,12 +82,18 @@ Run performance tests by executing command
 
 The performance of the reference implementation looks pretty abysmal compared
 to the linked version. I have a feeling that this is caused by the heavy matrix
-initialization code in the reference. Earlier version of the test did not take
-the matrix initialization into account and there the reference implementation
-blew the doors off the linked version. That seemed like an unrealistic situation
-as one doesn't run the same problem time and time again on the same matrix. Using
-the N queens problem as the performance benchmark probably is too simplistic of
-a problem to provide representative results.
+initialization code in the reference.
+
+Earlier version of the test did not take the matrix initialization into account
+and there the reference implementation blew the doors off the linked version.
+The linked matrix requires an additional pointer reference every time a link is
+traversed while the array data structure can take advantage of better processor
+cache utilization.
+
+However, that seemed like an unrealistic situation as one doesn't run the same
+problem time and time again on the same matrix. Using the N queens problem as the
+performance benchmark probably is too simplistic of a problem to provide
+representative results.
 
 ### Fluent interfaces
 
