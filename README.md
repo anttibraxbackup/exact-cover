@@ -5,6 +5,8 @@
 
 This project provides a generic Java solver for [exact cover](https://en.wikipedia.org/wiki/Exact_cover) with color
 problems that implements the solver using [dancing links](https://en.wikipedia.org/wiki/Dancing_Links).
+Unlike most other implementations, this one supports multithreading and
+parallel execution to take advantage of modern microprocessors.
 
 Most XCC solvers you find in the internet are faithful recreations of the
 algorithm described by Donald Knuth in [The Art Of Computer Programming,
