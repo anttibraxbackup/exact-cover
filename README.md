@@ -78,7 +78,7 @@ must always be equal.
 
 Parallel search was quite easy to add to the reference implementation.
 The idea is that every time an option is added to the solution in the
-[recursiveSearch()](https://gitlab.com/antti.brax/exact-cover/-/blob/main/solver/src/main/java/fi/iki/asb/xcc/reference/ReferenceXCCSearch.java#L207)-method,
+[recursiveSearch()](https://gitlab.com/antti.brax/exact-cover/-/blob/main/solver/src/main/java/fi/iki/asb/xcc/reference/ReferenceXCCSearch.java#L226)-method,
 we check if there is a slot available in a thread pool. If yes, we create
 a copy of the current state of the ReferenceXCCSearch object and pass the
 method call to recursiveSearch() as a task to the pool. To simplify the
