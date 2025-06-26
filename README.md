@@ -66,7 +66,7 @@ must always be equal.
 
  * [XCCBuilder.java](https://gitlab.com/antti.brax/exact-cover/-/blob/main/solver/src/main/java/fi/iki/asb/xcc/XCCBuilder.java): A common interface for XCC implementations.
  * [LinkedXCCBuilder.java](https://gitlab.com/antti.brax/exact-cover/-/blob/main/solver/src/main/java/fi/iki/asb/xcc/linked/LinkedXCCBuilder.java): Implementation that uses pointers for the doubly linked matrix. 
- * [ReferenceXCC.java](https://gitlab.com/antti.brax/exact-cover/-/blob/main/solver/src/main/java/fi/iki/asb/xcc/reference/ReferenceXCCBuilder.java): Recreation of Knuth's array based solver.
+ * [ReferenceXCCBuilder.java](https://gitlab.com/antti.brax/exact-cover/-/blob/main/solver/src/main/java/fi/iki/asb/xcc/reference/ReferenceXCCBuilder.java): Recreation of Knuth's array based solver.
  * [Sudoku solver](https://gitlab.com/antti.brax/exact-cover/-/tree/main/examples/src/main/java/fi/iki/asb/xcc/examples/sudoku)
  * [Pentomino solver](https://gitlab.com/antti.brax/exact-cover/-/blob/main/examples/src/main/java/fi/iki/asb/xcc/examples/pentomino)
  * [N-queens solver](https://gitlab.com/antti.brax/exact-cover/-/blob/main/examples/src/main/java/fi/iki/asb/xcc/examples/queen)
@@ -74,26 +74,40 @@ must always be equal.
 
 ## Notes
 
-### Performance
+### Parallel execution
+
+Parallel search was quite easy to add to the reference implementation.
+The idea is that every time an option is added to the solution in the
+[recursiveSearch()](https://gitlab.com/antti.brax/exact-cover/-/blob/main/solver/src/main/java/fi/iki/asb/xcc/reference/ReferenceXCCSearch.java#L207)-method,
+we check if there is a slot available in a thread pool. If yes, we create
+a copy of the current state of the ReferenceXCCSearch object and pass the
+method call to recursiveSearch() as a task to the pool. To simplify the
+join after execution, only the main thread (the tread from which the search
+was initiated) creates parallel execution tasks. As the main thread waits
+for the parallel executions to join we don't have to worry about new tasks
+being submitted after the thread pool has been closed. 
+
+Adding parallel search to the linked implementation likely will not yield
+as good results as copying the matrix is a lot more complex operation than
+just cloning a bunch of arrays. Trying this out is not very high on the
+list.
+
+### Performance test
 
 Run performance tests by executing command
 
     $ mvn jmh:benchmark
 
-The performance of the reference implementation looks pretty abysmal compared
-to the linked version. I have a feeling that this is caused by the heavy matrix
-initialization code in the reference.
+The performance of the serial reference implementation looks pretty abysmal
+compared to the linked version. This is caused by the complex matrix
+initialization code. With a more complex problem and parallel execution,
+the performance of the reference implementation easily surpasses that of the
+linked implementation.
 
-Earlier version of the test did not take the matrix initialization into account
-and there the reference implementation blew the doors off the linked version.
-The linked matrix requires an additional pointer reference every time a link is
-traversed while the array data structure can take advantage of better processor
-cache utilization.
-
-However, that seemed like an unrealistic situation as one doesn't run the same
-problem time and time again on the same matrix. Using the N queens problem as the
-performance benchmark probably is too simplistic of a problem to provide
-representative results.
+    Benchmark                                         Mode  Cnt  Score  Error  Units
+    PentominoSolverPerf.testLinkedSolver             thrpt   25  0.147  0.006  ops/s
+    PentominoSolverPerf.testParallelReferenceSolver  thrpt   25  0.384  0.015  ops/s
+    PentominoSolverPerf.testSerialReferenceSolver    thrpt   25  0.136  0.018  ops/s
 
 ### Fluent interfaces
 
@@ -111,18 +125,7 @@ an extremely tight loop inside the algorithm.
 vs.
 
     n1.stream(Node::right)
-      .forEach(this::commitItem);
-
-### Parallel execution
-
-Parallel search "*should*" be fairly "*easy*" to add to the reference
-implementation. The idea is that every time an option is added to the solution in
-[recursiveSearch()](https://gitlab.com/antti.brax/exact-cover/-/blob/main/solver/src/main/java/fi/iki/asb/xcc/reference/ReferenceXCCSearch.java#L207)-method, 
-we check if there is a slot available in a parallel executor. If yes, we create
-a copy of the current state of the ReferenceXCCSearch object and pass the method
-call to recursiveSearch() as a task to the executor. Some steps probably must be
-taken to prevent the tail end of the execution from being bogged down on matrix
-copy operations. I'll burn that bridge when I get there.
+        .forEach(this::commitItem);
 
 ## License
 

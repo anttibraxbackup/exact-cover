@@ -97,6 +97,6 @@ public class ColoredSecondaryItemTest {
 
     @Test
     public void givenReferenceXcc_shouldNotIncludeWrongColor() {
-        runColoredTest(createSolver(ReferenceXCCBuilder::new));
+        runColoredTest(createSolver(ReferenceXCCBuilder::standard));
     }
 }

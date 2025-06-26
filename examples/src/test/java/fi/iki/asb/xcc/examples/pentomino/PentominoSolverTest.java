@@ -50,7 +50,7 @@ public class PentominoSolverTest {
 
 	@Test
 	public void givenReferenceXcc_shouldFindSolutionsTo3x20Puzzle() {
-		init3x20Test(ReferenceXCCBuilder::new);
+		init3x20Test(ReferenceXCCBuilder::standard);
 		// 2 unique solutions excluding rotations and reflections.
 		solve(4 * 2);
 	}
@@ -72,7 +72,7 @@ public class PentominoSolverTest {
 
 	@Test
 	public void givenReferenceXcc_shouldFindSolutionsTo4x15Puzzle() {
-		init4x15Test(ReferenceXCCBuilder::new);
+		init4x15Test(ReferenceXCCBuilder::standard);
 		// 368 unique solutions excluding rotations and reflections.
 		solve(4 * 368);
 	}
@@ -93,7 +93,7 @@ public class PentominoSolverTest {
 
 	@Test
 	public void givenReferenceXcc_shouldFindSolutionsTo6x10Puzzle() {
-		init6x10Test(ReferenceXCCBuilder::new);
+		init6x10Test(ReferenceXCCBuilder::standard);
 		// 2339 unique solutions excluding rotations and reflections.
 		solve(4 * 2339);
 	}

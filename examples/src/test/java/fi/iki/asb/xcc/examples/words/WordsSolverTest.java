@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 import fi.iki.asb.xcc.XCCBuilder;
 import fi.iki.asb.xcc.linked.LinkedXCCBuilder;
 import fi.iki.asb.xcc.examples.words.option.WordPlacement;
+import fi.iki.asb.xcc.reference.ReferenceXCCBuilder;
 import org.junit.Test;
 
 import java.io.IOException;
@@ -42,6 +43,11 @@ public class WordsSolverTest {
         runTrivialTest(LinkedXCCBuilder::new);
     }
 
+    @Test
+    public void givenReferenceXcc_shouldFindSolutionToTrivialExample() {
+        runTrivialTest(ReferenceXCCBuilder::standard);
+    }
+
     // =================================================================== //
     // Test with Finnish four-letter words.
 
@@ -63,5 +69,14 @@ public class WordsSolverTest {
     public void givenLinkedXcc_shouldFindSolutionToFinnish4x4Box()
             throws IOException {
         runFinnish4x4Test(LinkedXCCBuilder::new);
+    }
+
+    @Test
+    public void givenReferenceXcc_shouldFindSolutionToFinnish4x4Box()
+            throws IOException {
+        // TODO For a yet unknown reason these tests give different results.
+        // The linked version gives 31194 solutions while the reference
+        // version gives 32160. Compare the results for differences.
+        runFinnish4x4Test(ReferenceXCCBuilder::standard);
     }
 }

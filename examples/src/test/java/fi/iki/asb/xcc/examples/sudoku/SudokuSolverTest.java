@@ -39,7 +39,7 @@ public class SudokuSolverTest {
 
     @Test
     public void givenSize1SudokuAndReferenceXCC_findsTheSolution() {
-        solver = new SudokuSolver(1, ReferenceXCCBuilder::new);
+        solver = new SudokuSolver(1, ReferenceXCCBuilder::standard);
         solve(new SudokuGrid(1), 1);
     }
 
@@ -51,7 +51,7 @@ public class SudokuSolverTest {
 
     @Test
     public void givenSize4SudokuAndReferenceXCC_findsAllSolutions() {
-        solver = new SudokuSolver(4, ReferenceXCCBuilder::new);
+        solver = new SudokuSolver(4, ReferenceXCCBuilder::standard);
         solve(new SudokuGrid(4), 288);
     }
 
@@ -94,7 +94,7 @@ public class SudokuSolverTest {
      */
     @Test
     public void givenSize9Sudoku_findsTheSolution() {
-        solver = new SudokuSolver(9, ReferenceXCCBuilder::new);
+        solver = new SudokuSolver(9, ReferenceXCCBuilder::standard);
         SudokuGrid grid = SudokuGrid.parse(
                     "53  7    " +
                         "6  195   " +
