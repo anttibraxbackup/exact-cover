@@ -10,7 +10,7 @@ public class PentominoGrid {
 		this.width = width;
 		this.height = 60 / width;
 		if (height * width != 60) {
-			throw new IllegalArgumentException("Illegal width [" + width + "]");
+			throw new IllegalArgumentException(STR."Illegal width [\{width}]");
 		}
 
 		grid = new char[height * width];

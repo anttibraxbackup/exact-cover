@@ -69,7 +69,7 @@ public class WikipediaExampleTest {
 
     @Test
     public void givenReferenceXcc_shouldFindSolution() {
-        runBasicTest(createSolver(ReferenceXCCBuilder::new));
+        runBasicTest(createSolver(ReferenceXCCBuilder::standard));
     }
 
     // =================================================================== //
@@ -85,7 +85,7 @@ public class WikipediaExampleTest {
 
     @Test
     public void givenReferenceXcc_shouldFindSolutionTwice() {
-        XCCBuilder<String> solver = createSolver(ReferenceXCCBuilder::new);
+        XCCBuilder<String> solver = createSolver(ReferenceXCCBuilder::standard);
         runBasicTest(solver);
         solutions.clear();
         runBasicTest(solver);

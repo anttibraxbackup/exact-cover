@@ -10,7 +10,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -18,18 +17,62 @@ import java.util.stream.Collectors;
 
 public class ReferenceXCCBuilder<O> implements XCCBuilder<O> {
 
+    /**
+     * Create a parallel reference search implementation with specific
+     * thread count.
+     */
+    public static <O> ReferenceXCCBuilder<O> parallel(
+            final ItemProvider<O> itemProvider,
+            final int threadCount) {
+        if (threadCount < 1)
+            throw new IllegalArgumentException(STR."thread count \{threadCount}");
+
+        return new ReferenceXCCBuilder<>(itemProvider, threadCount);
+    }
+
+    /**
+     * Create a parallel reference search implementation with thread count that
+     * matches the runtime's processor count.
+     */
+    public static <O> ReferenceXCCBuilder<O> parallel(final ItemProvider<O> itemProvider) {
+        final int threadCount = Runtime.getRuntime().availableProcessors();
+        return parallel(itemProvider, threadCount);
+    }
+
+    /**
+     * Create a reference search implementation that does not
+     */
+    public static <O> ReferenceXCCBuilder<O> serial(final ItemProvider<O> itemProvider) {
+        return new ReferenceXCCBuilder<>(itemProvider, 1);
+    }
+
+    /**
+     * Create a "default builder".
+     */
+    public static <O> ReferenceXCCBuilder<O> standard(final ItemProvider<O> itemProvider) {
+        return parallel(itemProvider);
+    }
+
+    // =================================================================== //
+
     private final ItemProvider<O> itemProvider;
 
     private final Map<O, List<Object>> optionItems;
 
-    public ReferenceXCCBuilder(final ItemProvider<O> itemProvider) {
-        this(itemProvider, new HashMap<>());
+    private final int threadCount;
+
+    private ReferenceXCCBuilder(
+            final ItemProvider<O> itemProvider,
+            final int threadCount) {
+        this(itemProvider, threadCount, new HashMap<>());
     }
 
     private ReferenceXCCBuilder(
             final ItemProvider<O> itemProvider,
+            final int threadCount,
             final Map<O, List<Object>> optionItems) {
         this.itemProvider = itemProvider;
+        this.threadCount = threadCount;
         this.optionItems = Collections.unmodifiableMap(optionItems);
     }
 
@@ -42,7 +85,7 @@ public class ReferenceXCCBuilder<O> implements XCCBuilder<O> {
         final var optionItems = new HashMap<>(this.optionItems);
         optionItems.put(option, new ArrayList<>(itemProvider.from(option)));
 
-        return new ReferenceXCCBuilder<>(itemProvider, optionItems);
+        return new ReferenceXCCBuilder<>(itemProvider, threadCount, optionItems);
     }
 
     @Override
@@ -178,6 +221,9 @@ public class ReferenceXCCBuilder<O> implements XCCBuilder<O> {
             DLINK.add(-1);
         }
 
+        final DefaultSearchExecutor executor = (threadCount == 1)
+                ? new DefaultSearchExecutor()
+                : new ParallelSearchExecutor(threadCount - 1);
         return new ReferenceXCCSearch<>(
                 NAME.toArray(),
                 toIntArray(LLINK),
@@ -186,7 +232,8 @@ public class ReferenceXCCBuilder<O> implements XCCBuilder<O> {
                 toIntArray(ULINK),
                 toIntArray(DLINK),
                 COLOR.toArray(),
-                OPTION.toArray());
+                OPTION.toArray(),
+                executor);
     }
 
     private int[] toIntArray(List<Integer> list) {

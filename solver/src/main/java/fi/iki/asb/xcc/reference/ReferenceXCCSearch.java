@@ -14,8 +14,8 @@ import java.util.function.Consumer;
 
 /**
  * A generic exact cover with color solver. An implementation of Knuth's
- * "Algorithm X" using dancing links. This implementation uses arrays to
- * implement the doubly linked lists.
+ * "Algorithm X" using dancing links that supports parallel execution.
+ * This implementation uses arrays to implement the doubly linked lists.
  *
  * <p>The algorithm is described in
  * <a href="https://www-cs-faculty.stanford.edu/~knuth/fasc5c.ps.gz">
@@ -103,6 +103,18 @@ final class ReferenceXCCSearch<O> {
 
     private XCCTrace trace = null;
 
+    private final DefaultSearchExecutor executor;
+
+    /**
+     * Flag that keeps track if this is the main thread through which the
+     * search was initiated. The main thread is the only one allowed to
+     * create new threads in parallel execution. This simplifies the join
+     * process after the main thread has finished execution as there is a
+     * guarantee that no new threads will be added once the executor has
+     * been terminated.
+     */
+    private boolean mainThread = false;
+
     // =================================================================== //
 
     ReferenceXCCSearch(
@@ -113,7 +125,8 @@ final class ReferenceXCCSearch<O> {
             final int[] ULINK,
             final int[] DLINK,
             final Object[] COLOR,
-            final Object[] OPTION) {
+            final Object[] OPTION,
+            final DefaultSearchExecutor executor) {
         this.NAME = NAME;
         this.LLINK = LLINK;
         this.RLINK = RLINK;
@@ -123,6 +136,7 @@ final class ReferenceXCCSearch<O> {
         this.DLINK = DLINK;
         this.COLOR = COLOR;
         this.OPTION = OPTION;
+        this.executor = executor;
     }
 
     void setTrace(XCCTrace trace) {
@@ -137,24 +151,27 @@ final class ReferenceXCCSearch<O> {
             final Set<O> preSelectedOptions,
             final BooleanSupplier emergencyBrake) {
 
-        Objects.requireNonNull(preSelectedOptions);
-        Objects.requireNonNull(solutionConsumer);
-        Objects.requireNonNull(emergencyBrake);
+        this.solutionConsumer = Objects.requireNonNull(solutionConsumer);
+        this.emergencyBrake = Objects.requireNonNull(emergencyBrake);
+        this.solution = new ArrayList<>(preSelectedOptions);
 
         // Find the distinct set of items that are covered by the
         // pre-selected options and cover them.
         getPreSelectedColumns(preSelectedOptions)
                 .forEach(this::cover);
 
-        this.solution = new ArrayList<>(preSelectedOptions);
-        this.solutionConsumer = solutionConsumer;
-        this.emergencyBrake = emergencyBrake;
-
         if (trace != null) {
             trace.onSearchStarted();
         }
 
+        mainThread = true;
         recursiveSearch();
+
+        try {
+            executor.join();
+        } catch (InterruptedException ex) {
+            throw new RuntimeException(ex);
+        }
     }
 
     /**
@@ -169,8 +186,9 @@ final class ReferenceXCCSearch<O> {
         // If there are no uncovered columns, the matrix is empty
         // and the list contains a solution (step C8).
         if (RLINK[0] == 0) {
-            solutionConsumer.accept(Collections.unmodifiableList(
-                    solution));
+            synchronized (solutionConsumer) {
+                solutionConsumer.accept(Collections.unmodifiableList(solution));
+            }
             return;
         }
 
@@ -204,7 +222,14 @@ final class ReferenceXCCSearch<O> {
 
             // Return to C2
             solution.add((O) OPTION[x1]);
-            recursiveSearch();
+
+            if (mainThread && executor.hasFreeThreads()) {
+                final ReferenceXCCSearch<O> copy = copy();
+                executor.submit(copy::recursiveSearch);
+            } else {
+                recursiveSearch();
+            }
+
             solution.removeLast();
 
             // Step C6
@@ -402,5 +427,27 @@ final class ReferenceXCCSearch<O> {
         }
 
         return preSelectedColumns;
+    }
+
+    // =================================================================== //
+
+    private ReferenceXCCSearch<O> copy() {
+        // NAME and OPTION are not modified during the execution.
+        final var copy = new ReferenceXCCSearch<O>(
+                NAME,
+                LLINK.clone(),
+                RLINK.clone(),
+                TOP.clone(),
+                ULINK.clone(),
+                DLINK.clone(),
+                COLOR.clone(),
+                OPTION,
+                executor);
+
+        copy.solution = new ArrayList<>(solution);
+        copy.solutionConsumer = solutionConsumer;
+        copy.emergencyBrake = emergencyBrake;
+        copy.trace = trace;
+        return copy;
     }
 }
