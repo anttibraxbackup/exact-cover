@@ -33,7 +33,7 @@ public class SudokuSolverTest {
      */
     @Test
     public void givenSize1SudokuAndLinkedXCC_findsTheSolution() {
-        solver = new SudokuSolver(1, LinkedXCCBuilder::new);
+        solver = new SudokuSolver(1, LinkedXCCBuilder::standard);
         solve(new SudokuGrid(1), 1);
     }
 
@@ -45,7 +45,7 @@ public class SudokuSolverTest {
 
     @Test
     public void givenSize4SudokuAndLinkedXCC_findsAllSolutions() {
-        solver = new SudokuSolver(4, LinkedXCCBuilder::new);
+        solver = new SudokuSolver(4, LinkedXCCBuilder::standard);
         solve(new SudokuGrid(4), 288);
     }
 
@@ -57,7 +57,7 @@ public class SudokuSolverTest {
 
     @Test
     public void givenSize4Sudoku_whenGivenNumbersExist_findsTheSolution() {
-        solver = new SudokuSolver(4, LinkedXCCBuilder::new);
+        solver = new SudokuSolver(4, LinkedXCCBuilder::standard);
         SudokuGrid grid = new SudokuGrid(4);
         grid.setGiven(1, 0, 0);
         grid.setGiven(4, 0, 2);
@@ -115,12 +115,12 @@ public class SudokuSolverTest {
         assertEquals(6, lastSolution.getNumber(4, 2));
     }
 
-    private void solutionCounter(SudokuGrid solution) {
+    private synchronized void solutionCounter(SudokuGrid solution) {
         solutionCount++;
         lastSolution = solution;
     }
 
-    private boolean stopAfterFirstResult() {
+    private synchronized boolean stopAfterFirstResult() {
         return solutionCount > 0;
     }
 }

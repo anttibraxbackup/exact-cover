@@ -1,6 +1,7 @@
 package fi.iki.asb.xcc.reference;
 
 import fi.iki.asb.xcc.XCCTrace;
+import fi.iki.asb.xcc.executor.DefaultSearchExecutor;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -167,11 +168,7 @@ final class ReferenceXCCSearch<O> {
         mainThread = true;
         recursiveSearch();
 
-        try {
-            executor.join();
-        } catch (InterruptedException ex) {
-            throw new RuntimeException(ex);
-        }
+        executor.join();
     }
 
     /**
@@ -186,9 +183,7 @@ final class ReferenceXCCSearch<O> {
         // If there are no uncovered columns, the matrix is empty
         // and the list contains a solution (step C8).
         if (RLINK[0] == 0) {
-            synchronized (solutionConsumer) {
-                solutionConsumer.accept(Collections.unmodifiableList(solution));
-            }
+            solutionConsumer.accept(Collections.unmodifiableList(solution));
             return;
         }
 
@@ -224,7 +219,7 @@ final class ReferenceXCCSearch<O> {
             solution.add((O) OPTION[x1]);
 
             if (mainThread && executor.hasFreeThreads()) {
-                final ReferenceXCCSearch<O> copy = copy();
+                var copy = copy();
                 executor.submit(copy::recursiveSearch);
             } else {
                 recursiveSearch();
@@ -280,6 +275,10 @@ final class ReferenceXCCSearch<O> {
     // =================================================================== //
     // Operations for manipulating the matrix during search.
 
+    /**
+     * @param p Node index
+     * @param j Column index
+     */
     private void commit(int p, int j) {
         Object c = COLOR[p];
         if (c == null) {
@@ -289,6 +288,9 @@ final class ReferenceXCCSearch<O> {
         }
     }
 
+    /**
+     * @param p Node index
+     */
     private void purify(int p) {
         Object c = COLOR[p];
         int i = TOP[p];
@@ -308,6 +310,9 @@ final class ReferenceXCCSearch<O> {
         }
     }
 
+    /**
+     * @param i Column index
+     */
     private void cover(int i) {
         int p = DLINK[i];
         while (p != i) {
@@ -321,6 +326,9 @@ final class ReferenceXCCSearch<O> {
         LLINK[r] = l;
     }
 
+    /**
+     * @param p Node index
+     */
     private void hide(int p) {
         int q = p + 1;
         while (q != p) {
@@ -342,6 +350,10 @@ final class ReferenceXCCSearch<O> {
         }
     }
 
+    /**
+     * @param p Node index
+     * @param j Column index
+     */
     private void uncommit(int p, int j) {
         Object c = COLOR[p];
         if (c == null) {
@@ -351,6 +363,9 @@ final class ReferenceXCCSearch<O> {
         }
     }
 
+    /**
+     * @param p Node index
+     */
     private void unpurify(int p) {
         int i = TOP[p];
         int q = ULINK[i];
@@ -369,6 +384,9 @@ final class ReferenceXCCSearch<O> {
         COLOR[i] = null;
     }
 
+    /**
+     * @param i Column index
+     */
     private void uncover(int i) {
         final int l = LLINK[i];
         final int r = RLINK[i];
@@ -380,9 +398,11 @@ final class ReferenceXCCSearch<O> {
             unhide(p);
             p = ULINK[p];
         }
-
     }
 
+    /**
+     * @param p Node index
+     */
     private void unhide(int p) {
         int q = p - 1;
         while (q != p) {

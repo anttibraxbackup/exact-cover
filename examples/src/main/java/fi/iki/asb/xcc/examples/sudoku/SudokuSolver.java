@@ -47,7 +47,8 @@ public class SudokuSolver {
                 } else {
                     if (solution.getNumber(row, column) != sc.number()) {
                         throw new IllegalArgumentException(
-                                STR."Attempt to overwrite given at [\{row},\{column}] with [\{sc.number()}]");
+                                "Attempt to overwrite given at " + row + "," + column
+                                + " with " + sc.number());
                     }
                 }
             });
@@ -62,7 +63,7 @@ public class SudokuSolver {
     private final SudokuGrid solution;
 
     public SudokuSolver(int size) {
-        this(size, LinkedXCCBuilder::new);
+        this(size, LinkedXCCBuilder::standard);
     }
 
     public SudokuSolver(
@@ -129,7 +130,7 @@ public class SudokuSolver {
         final int size = solution.getSize();
         if (givenNumbers.getSize() != size) {
             throw new IllegalArgumentException(
-                    STR."Incompatible size [\{givenNumbers.getSize()}] expected [\{size}]");
+                    "Incompatible size " + givenNumbers.getSize() + " expected " + size);
         }
 
         final Consumer<List<PlaceNumber>> solutionMapper =

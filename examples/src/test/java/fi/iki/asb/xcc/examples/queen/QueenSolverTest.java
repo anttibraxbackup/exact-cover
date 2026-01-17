@@ -37,7 +37,7 @@ public class QueenSolverTest {
 
 	@Test
 	public void givenLinkedXcc_shouldFindSolutionToSize0Board() {
-		initSize0Test(LinkedXCCBuilder::new);
+		initSize0Test(LinkedXCCBuilder::standard);
 		solve(1);
 	}
 
@@ -57,7 +57,7 @@ public class QueenSolverTest {
 
 	@Test
 	public void givenLinkedXcc_shouldFindSolutionToSize1Board() {
-		initSize1Test(LinkedXCCBuilder::new);
+		initSize1Test(LinkedXCCBuilder::standard);
 		solve(1);
 	}
 
@@ -77,7 +77,7 @@ public class QueenSolverTest {
 
 	@Test
 	public void givenLinkedXcc_shouldFindAllSolutionsToSize4Board() {
-		initSize4Test(LinkedXCCBuilder::new);
+		initSize4Test(LinkedXCCBuilder::standard);
 		solve(2);
 	}
 
@@ -97,7 +97,7 @@ public class QueenSolverTest {
 
 	@Test
 	public void givenLinkedXcc_shouldFindAllSolutionsToSize8Board() {
-		initSize8Test(LinkedXCCBuilder::new);
+		initSize8Test(LinkedXCCBuilder::standard);
 		solve(92);
 	}
 

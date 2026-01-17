@@ -22,6 +22,6 @@ public record PentominoPlacement(
 
 	@Override
 	public String toString() {
-		return STR."(\{pentomino},r=\{row},c=\{column})";
+		return "(" + pentomino + ",r=" + row + ",c=" + column + ")";
 	}
 }

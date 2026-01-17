@@ -1,7 +1,7 @@
 package fi.iki.asb.xcc.examples.words;
 
 import fi.iki.asb.xcc.XCCBuilder;
-import fi.iki.asb.xcc.examples.words.option.WordPlacement;
+import fi.iki.asb.xcc.examples.words.option.WordPlaced;
 
 import java.util.List;
 import java.util.function.Function;
@@ -15,14 +15,14 @@ public final class WordsSolver {
 
     private final int height;
 
-    private XCCBuilder<WordPlacement> xcc;
+    private XCCBuilder<WordPlaced> xcc;
 
     private final WordsSolutionConsumer solutionConsumer;
 
     public WordsSolver(
             final int width,
             final int height,
-            final Function<WordsItemProvider, XCCBuilder<WordPlacement>> xccInitializer) {
+            final Function<WordsItemProvider, XCCBuilder<WordPlaced>> xccInitializer) {
         this.width = width;
         this.height = height;
         this.xcc = xccInitializer.apply(new WordsItemProvider());
@@ -32,13 +32,13 @@ public final class WordsSolver {
     public void addWord(String word) {
         if (word.length() == width) {
             for (int row = 0; row < height; row++) {
-                xcc = xcc.addOption(WordPlacement.horizontal(row, word));
+                xcc = xcc.addOption(WordPlaced.horizontal(row, word));
             }
         }
 
         if (word.length() == height) {
             for (int col = 0; col < width; col++) {
-                xcc = xcc.addOption(WordPlacement.vertical(col, word));
+                xcc = xcc.addOption(WordPlaced.vertical(col, word));
             }
         }
     }

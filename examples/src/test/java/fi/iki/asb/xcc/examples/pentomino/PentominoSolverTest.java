@@ -18,7 +18,7 @@ public class PentominoSolverTest {
 	/**
 	 * Count number of solutions. Used as a solution consumer lambda.
 	 */
-	private void solutionCounter(PentominoGrid grid) {
+	private synchronized void solutionCounter(PentominoGrid grid) {
 		solutionCount++;
 	}
 
@@ -43,7 +43,7 @@ public class PentominoSolverTest {
 
 	@Test
 	public void givenLinkedXcc_shouldFindSolutionsTo3x20Puzzle() {
-		init3x20Test(LinkedXCCBuilder::new);
+		init3x20Test(LinkedXCCBuilder::serial);
 		// 2 unique solutions excluding rotations and reflections.
 		solve(4 * 2);
 	}
@@ -65,7 +65,7 @@ public class PentominoSolverTest {
 
 	@Test
 	public void givenLinkedXcc_shouldFindSolutionsTo4x15Puzzle() {
-		init4x15Test(LinkedXCCBuilder::new);
+		init4x15Test(LinkedXCCBuilder::standard);
 		// 368 unique solutions excluding rotations and reflections.
 		solve(4 * 368);
 	}
@@ -86,7 +86,7 @@ public class PentominoSolverTest {
 
 	@Test
 	public void givenLinkedXcc_shouldFindSolutionsTo6x10Puzzle() {
-		init6x10Test(LinkedXCCBuilder::new);
+		init6x10Test(LinkedXCCBuilder::standard);
 		// 2339 unique solutions excluding rotations and reflections.
 		solve(4 * 2339);
 	}

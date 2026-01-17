@@ -5,7 +5,7 @@ import static org.junit.Assert.assertTrue;
 
 import fi.iki.asb.xcc.XCCBuilder;
 import fi.iki.asb.xcc.linked.LinkedXCCBuilder;
-import fi.iki.asb.xcc.examples.words.option.WordPlacement;
+import fi.iki.asb.xcc.examples.words.option.WordPlaced;
 import fi.iki.asb.xcc.reference.ReferenceXCCBuilder;
 import org.junit.Test;
 
@@ -21,7 +21,7 @@ public class WordsSolverTest {
     // Trivial test with one result.
 
     private void runTrivialTest(
-            final Function<WordsItemProvider, XCCBuilder<WordPlacement>> xccInitializer) {
+            final Function<WordsItemProvider, XCCBuilder<WordPlaced>> xccInitializer) {
         final WordsSolver solver = new WordsSolver(3, 2, xccInitializer);
         solver.addWord("abc");
         solver.addWord("def");
@@ -39,20 +39,30 @@ public class WordsSolverTest {
     }
 
     @Test
-    public void givenLinkedXcc_shouldFindSolutionToTrivialExample() {
-        runTrivialTest(LinkedXCCBuilder::new);
+    public void givenParallelLinkedXcc_shouldFindSolutionToTrivialExample() {
+        runTrivialTest(LinkedXCCBuilder::parallel);
     }
 
     @Test
-    public void givenReferenceXcc_shouldFindSolutionToTrivialExample() {
-        runTrivialTest(ReferenceXCCBuilder::standard);
+    public void givenSerialLinkedXcc_shouldFindSolutionToTrivialExample() {
+        runTrivialTest(LinkedXCCBuilder::serial);
+    }
+
+    @Test
+    public void givenSerialReferenceXcc_shouldFindSolutionToTrivialExample() {
+        runTrivialTest(ReferenceXCCBuilder::serial);
+    }
+
+    @Test
+    public void givenParallelReferenceXcc_shouldFindSolutionToTrivialExample() {
+        runTrivialTest(ReferenceXCCBuilder::parallel);
     }
 
     // =================================================================== //
     // Test with Finnish four-letter words.
 
     private void runFinnish4x4Test(
-            final Function<WordsItemProvider, XCCBuilder<WordPlacement>> xccInitializer)
+            final Function<WordsItemProvider, XCCBuilder<WordPlaced>> xccInitializer)
             throws IOException {
         final WordsSolver solver = new WordsSolver(4, 4, xccInitializer);
 
@@ -62,21 +72,34 @@ public class WordsSolverTest {
 
         solver.solve();
         assertTrue(solver.getSolutions().contains("ahtiliedtukeasua"));
-        assertEquals(31194, solver.getSolutions().size());
+        assertEquals(32160, solver.getSolutions().size());
     }
 
     @Test
-    public void givenLinkedXcc_shouldFindSolutionToFinnish4x4Box()
+    public void givenParallelLinkedXcc_shouldFindSolutionToFinnish4x4Box()
             throws IOException {
-        runFinnish4x4Test(LinkedXCCBuilder::new);
+        runFinnish4x4Test(LinkedXCCBuilder::parallel);
     }
 
     @Test
-    public void givenReferenceXcc_shouldFindSolutionToFinnish4x4Box()
+    public void givenSerialLinkedXcc_shouldFindSolutionToFinnish4x4Box()
             throws IOException {
-        // TODO For a yet unknown reason these tests give different results.
-        // The linked version gives 31194 solutions while the reference
-        // version gives 32160. Compare the results for differences.
-        runFinnish4x4Test(ReferenceXCCBuilder::standard);
+        // TODO For a yet unknown reason the linked version gives only
+        // 31194 solutions. Given that the parallel version fails with
+        // because a missing reference to a node column, this may be
+        // due to a bug in the secondary item color handling.
+        runFinnish4x4Test(LinkedXCCBuilder::serial);
+    }
+
+    @Test
+    public void givenParallelReferenceXcc_shouldFindSolutionToFinnish4x4Box()
+            throws IOException {
+        runFinnish4x4Test(ReferenceXCCBuilder::parallel);
+    }
+
+    @Test
+    public void givenSerialReferenceXcc_shouldFindSolutionToFinnish4x4Box()
+            throws IOException {
+        runFinnish4x4Test(ReferenceXCCBuilder::serial);
     }
 }

@@ -1,13 +1,13 @@
 package fi.iki.asb.xcc.examples.words;
 
 import fi.iki.asb.xcc.examples.words.option.Direction;
-import fi.iki.asb.xcc.examples.words.option.WordPlacement;
+import fi.iki.asb.xcc.examples.words.option.WordPlaced;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-public class WordsSolutionConsumer implements Consumer<List<WordPlacement>> {
+public class WordsSolutionConsumer implements Consumer<List<WordPlaced>> {
 
     private final int width;
 
@@ -21,8 +21,8 @@ public class WordsSolutionConsumer implements Consumer<List<WordPlacement>> {
     }
 
     @Override
-    public void accept(List<WordPlacement> solution) {
-        for (WordPlacement wp: solution) {
+    public synchronized void accept(List<WordPlaced> solution) {
+        for (WordPlaced wp: solution) {
             if (wp.dir() == Direction.HORIZONTAL) {
                 horizontal(wp.row(), wp.word());
             } else {

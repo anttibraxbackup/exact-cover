@@ -3,6 +3,8 @@ package fi.iki.asb.xcc.linked;
 import fi.iki.asb.xcc.ItemProvider;
 import fi.iki.asb.xcc.SecondaryItem;
 import fi.iki.asb.xcc.XCCBuilder;
+import fi.iki.asb.xcc.executor.DefaultSearchExecutor;
+import fi.iki.asb.xcc.executor.ParallelSearchExecutor;
 import fi.iki.asb.xcc.linked.LinkedXCCSearch.Column;
 import fi.iki.asb.xcc.linked.LinkedXCCSearch.Node;
 
@@ -18,31 +20,82 @@ import java.util.function.Consumer;
 
 public final class LinkedXCCBuilder<O> implements XCCBuilder<O> {
 
+    /**
+     * Create a parallel reference search implementation with specific
+     * thread count.
+     */
+    public static <O> LinkedXCCBuilder<O> parallel(
+            final ItemProvider<O> itemProvider,
+            final int threadCount) {
+        if (threadCount < 1)
+            throw new IllegalArgumentException("thread count " + threadCount);
+
+        return new LinkedXCCBuilder<>(
+                itemProvider,
+                new HashMap<>(),
+                threadCount);
+    }
+
+    /**
+     * Create a parallel reference search implementation with thread count that
+     * matches the runtime's processor count.
+     */
+    public static <O> LinkedXCCBuilder<O> parallel(final ItemProvider<O> itemProvider) {
+        final int threadCount = Runtime.getRuntime().availableProcessors();
+        return parallel(itemProvider, threadCount);
+    }
+
+    /**
+     * Create a reference search implementation that does not
+     */
+    public static <O> LinkedXCCBuilder<O> serial(final ItemProvider<O> itemProvider) {
+        return new LinkedXCCBuilder<>(
+                itemProvider,
+                new HashMap<>(),
+                1);
+    }
+
+    /**
+     * Create a "default builder".
+     */
+    public static <O> LinkedXCCBuilder<O> standard(final ItemProvider<O> itemProvider) {
+        return parallel(itemProvider);
+    }
+
+    // =================================================================== //
+
     private final ItemProvider<O> itemProvider;
 
     private final Map<O, List<Object>> optionItems;
 
-    public LinkedXCCBuilder(final ItemProvider<O> itemProvider) {
-        this(itemProvider, new HashMap<>());
-    }
+    private final int threadCount;
+
+    // =================================================================== //
 
     private LinkedXCCBuilder(
             final ItemProvider<O> itemProvider,
-            final Map<O, List<Object>> optionItems) {
+            final Map<O, List<Object>> optionItems,
+            final int threadCount) {
+        if (threadCount < 1)
+            throw new IllegalArgumentException("Thread count " + threadCount);
+
         this.itemProvider = itemProvider;
         this.optionItems = Collections.unmodifiableMap(optionItems);
+        this.threadCount = threadCount;
     }
+
+    // =================================================================== //
 
     @Override
     public LinkedXCCBuilder<O> addOption(final O option) {
         if (optionItems.containsKey(option)) {
-            throw new IllegalStateException(STR."Duplicate option [\{option}]");
+            throw new IllegalStateException("Duplicate option " + option);
         }
 
         final var optionItems = new HashMap<>(this.optionItems);
         optionItems.put(option, new ArrayList<>(itemProvider.from(option)));
 
-        return new LinkedXCCBuilder<>(itemProvider, optionItems);
+        return new LinkedXCCBuilder<>(itemProvider, optionItems, threadCount);
     }
 
     @Override
@@ -50,8 +103,7 @@ public final class LinkedXCCBuilder<O> implements XCCBuilder<O> {
             final Consumer<List<O>> solutionConsumer,
             final Set<O> preSelectedOptions,
             final BooleanSupplier emergencyBrake) {
-        final Column<O> head = buildMatrix();
-        final LinkedXCCSearch<O> xcc = new LinkedXCCSearch<>(head);
+        final LinkedXCCSearch<O> xcc = buildMatrix();
         xcc.search(
                 solutionConsumer,
                 new HashSet<>(preSelectedOptions),
@@ -61,7 +113,7 @@ public final class LinkedXCCBuilder<O> implements XCCBuilder<O> {
     /**
      * Build matrix and return the column head.
      */
-    private Column<O> buildMatrix() {
+    LinkedXCCSearch<O> buildMatrix() {
         // A permanent token that is on the left side of the first primary
         // item column. If the matrix is empty, <code>primaryHead.right</code>
         // points back to itself.
@@ -106,7 +158,12 @@ public final class LinkedXCCBuilder<O> implements XCCBuilder<O> {
             }
         }
 
-        return primaryHead;
+        // Parallel search is created with one less thread because the main
+        // thread also does work.
+        final DefaultSearchExecutor executor = (threadCount > 1)
+                ? new ParallelSearchExecutor(threadCount - 1)
+                : new DefaultSearchExecutor();
+        return new LinkedXCCSearch<>(primaryHead, secondaryHead, executor);
     }
 
     /**

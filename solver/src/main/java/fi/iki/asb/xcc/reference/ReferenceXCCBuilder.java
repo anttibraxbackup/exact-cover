@@ -3,6 +3,8 @@ package fi.iki.asb.xcc.reference;
 import fi.iki.asb.xcc.ItemProvider;
 import fi.iki.asb.xcc.SecondaryItem;
 import fi.iki.asb.xcc.XCCBuilder;
+import fi.iki.asb.xcc.executor.DefaultSearchExecutor;
+import fi.iki.asb.xcc.executor.ParallelSearchExecutor;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -25,7 +27,7 @@ public class ReferenceXCCBuilder<O> implements XCCBuilder<O> {
             final ItemProvider<O> itemProvider,
             final int threadCount) {
         if (threadCount < 1)
-            throw new IllegalArgumentException(STR."thread count \{threadCount}");
+            throw new IllegalArgumentException("thread count " + threadCount);
 
         return new ReferenceXCCBuilder<>(itemProvider, threadCount);
     }
@@ -71,6 +73,9 @@ public class ReferenceXCCBuilder<O> implements XCCBuilder<O> {
             final ItemProvider<O> itemProvider,
             final int threadCount,
             final Map<O, List<Object>> optionItems) {
+        if (threadCount < 1)
+            throw new IllegalArgumentException("Thread count " + threadCount);
+
         this.itemProvider = itemProvider;
         this.threadCount = threadCount;
         this.optionItems = Collections.unmodifiableMap(optionItems);
@@ -79,7 +84,7 @@ public class ReferenceXCCBuilder<O> implements XCCBuilder<O> {
     @Override
     public XCCBuilder<O> addOption(O option) {
         if (optionItems.containsKey(option)) {
-            throw new IllegalStateException(STR."Duplicate option [\{option}]");
+            throw new IllegalStateException("Duplicate option " + option);
         }
 
         final var optionItems = new HashMap<>(this.optionItems);
@@ -194,11 +199,9 @@ public class ReferenceXCCBuilder<O> implements XCCBuilder<O> {
                 int i = TOP.size();
                 TOP.add(column);
 
-                if (item instanceof SecondaryItem) {
-                    COLOR.add(((SecondaryItem) item).getColor());
-                } else {
-                    COLOR.add(null);
-                }
+                COLOR.add((item instanceof SecondaryItem si)
+                        ? si.getColor()
+                        : null);
 
                 OPTION.add(option);
                 ULINK.add(ULINK.get(column));
@@ -221,9 +224,11 @@ public class ReferenceXCCBuilder<O> implements XCCBuilder<O> {
             DLINK.add(-1);
         }
 
-        final DefaultSearchExecutor executor = (threadCount == 1)
-                ? new DefaultSearchExecutor()
-                : new ParallelSearchExecutor(threadCount - 1);
+        // Parallel search is created with one less thread because the main
+        // thread also does work.
+        final DefaultSearchExecutor executor = (threadCount > 1)
+                ? new ParallelSearchExecutor(threadCount - 1)
+                : new DefaultSearchExecutor();
         return new ReferenceXCCSearch<>(
                 NAME.toArray(),
                 toIntArray(LLINK),
