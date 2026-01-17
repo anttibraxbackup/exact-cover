@@ -20,7 +20,7 @@ public class PentominoSolver {
 			final Function<PentominoItemProvider, XCCBuilder<PentominoPlacement>> xccInitializer) {
 		height = 60 / width;
 		if (height * width != 60) {
-			throw new IllegalArgumentException(STR."Illegal width [\{width}]");
+			throw new IllegalArgumentException("Illegal width " + width);
 		}
 
 		this.width = width;
@@ -33,7 +33,7 @@ public class PentominoSolver {
 	public PentominoSolver(
 			final int width,
 			final Consumer<PentominoGrid> solutionConsumer) {
-		this(width, solutionConsumer, LinkedXCCBuilder::new);
+		this(width, solutionConsumer, LinkedXCCBuilder::standard);
 	}
 
 	public void solve() {

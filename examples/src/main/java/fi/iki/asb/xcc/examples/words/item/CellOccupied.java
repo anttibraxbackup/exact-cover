@@ -8,7 +8,7 @@ import java.util.Objects;
  * Secondary item representing a letter occupying a cell.
  * Letter represents the item color.
  */
-public record CellOccupation(int row, int col, Character letter) implements SecondaryItem {
+public record CellOccupied(int row, int col, Character letter) implements SecondaryItem {
 
     @Override
     public Object getColor() {
@@ -19,7 +19,7 @@ public record CellOccupation(int row, int col, Character letter) implements Seco
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        CellOccupation that = (CellOccupation) o;
+        CellOccupied that = (CellOccupied) o;
         return row == that.row && col == that.col;
     }
 

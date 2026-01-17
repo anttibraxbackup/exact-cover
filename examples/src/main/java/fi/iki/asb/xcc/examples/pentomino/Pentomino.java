@@ -112,6 +112,6 @@ public class Pentomino {
 
 	@Override
 	public String toString() {
-		return STR."(\{identifier})";
+		return "(" + identifier + ")";
 	}
 }

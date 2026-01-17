@@ -1,10 +1,12 @@
 package fi.iki.asb.xcc.linked;
 
 import fi.iki.asb.xcc.XCCTrace;
+import fi.iki.asb.xcc.executor.DefaultSearchExecutor;
 
 import java.util.*;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.logging.Logger;
 
 /**
  * A generic exact cover with color solver. An implementation of Knuth's
@@ -19,6 +21,9 @@ import java.util.function.Consumer;
  *     column location".
  */
 final class LinkedXCCSearch<O> {
+
+    // Add this field to the class
+    private static final Logger LOGGER = Logger.getLogger("LinkedXCCSearch");
 
     /**
      * A secret color that is used as a marker for items that have been
@@ -41,9 +46,14 @@ final class LinkedXCCSearch<O> {
         Object color = null;
 
         Node(Column<OO> column, OO option) {
-            this.column = column;
+            this.column = column != null ? column : (Column<OO>) this;
             this.option = option;
             up = down = left = right = this;
+        }
+
+        @Override
+        public String toString() {
+            return "Node{option=\"" + option + "\"}";
         }
     }
 
@@ -72,7 +82,7 @@ final class LinkedXCCSearch<O> {
 
         @Override
         public String toString() {
-            return STR."Column{name=\"\{item}\", size=\{size}}";
+            return "Column{name=\"" + item + "\", size=" + size + "}";
         }
     }
 
@@ -83,39 +93,63 @@ final class LinkedXCCSearch<O> {
      * item column. If the matrix is empty, <code>primaryHead.right</code>
      * points back to itself.
      */
-    private final Column<O> primaryHead;
+    final Column<O> primaryHead;
 
     /**
-     * Current solution. Cleared when algorithm finishes. Although the
-     * solution is only needed during the execution of the search, it
-     * is stored as an instance field to reduce the number of parameters
-     * that need to be stored in stack during the recursive calls.
+     * A permanent token that is on the left side of the first secondary
+     * item column. This reference is only stored so that the matrix can
+     * be copied during parallel search mode.
      */
-    private LinkedList<O> solution;
+    final Column<O> secondaryHead;
 
     /**
-     * Current solution consumer. Cleared when algorithm finishes. As with
-     * <code>solution</code> this is stored as an instance field to reduce
-     * the number of parameters in the recursive calls.
+     * Current solution. Although the solution is only needed during the
+     * execution of the search, it is stored as an instance field to
+     * reduce the number of parameters that need to be stored in stack
+     * during the recursive calls.
      */
-    private Consumer<List<O>> solutionConsumer;
+    LinkedList<O> solution;
 
     /**
-     * Current emergency brake. Cleared when algorithm finishes. As with
-     * <code>solution</code> this is stored as an instance field to reduce
-     * the number of parameters in the recursive calls.
+     * Current solution consumer. Like with <code>solution</code> this is
+     * stored as an instance field to reduce the number of parameters in
+     * the recursive calls.
      */
-    private BooleanSupplier emergencyBrake;
+    Consumer<List<O>> solutionConsumer;
 
-    private XCCTrace trace = null;
+    /**
+     * Current emergency brake. Like with <code>solution</code> this is
+     * stored as an instance field to reduce the number of parameters in
+     * the recursive calls.
+     */
+    BooleanSupplier emergencyBrake;
+
+    XCCTrace trace = null;
+
+    final DefaultSearchExecutor executor;
+
+    /**
+     * Flag that keeps track if this is the main thread through which the
+     * search was initiated. The main thread is the only one allowed to
+     * create new threads in parallel execution. This simplifies the join
+     * process after the main thread has finished execution as there is a
+     * guarantee that no new threads will be added once the executor has
+     * been terminated.
+     */
+    private boolean mainThread = false;
 
     // =================================================================== //
 
     /**
      * Create a new instance.
      */
-    LinkedXCCSearch(final Column<O> head) {
-        this.primaryHead = head;
+    LinkedXCCSearch(
+            final Column<O> primaryHead,
+            final Column<O> secondaryHead,
+            final DefaultSearchExecutor executor) {
+        this.primaryHead = primaryHead;
+        this.secondaryHead = secondaryHead;
+        this.executor = executor;
     }
 
     void setTrace(XCCTrace trace) {
@@ -165,10 +199,10 @@ final class LinkedXCCSearch<O> {
             trace.onSearchStarted();
         }
 
+        mainThread = true;
         recursiveSearch();
 
-        // This is a disposable object so there is no need to clear the
-        // state.
+        executor.join();
     }
 
     /**
@@ -182,13 +216,13 @@ final class LinkedXCCSearch<O> {
         // If there are no uncovered columns, the matrix is empty
         // and the list contains a solution (step C8).
         if (primaryHead.right == primaryHead) {
-            solutionConsumer.accept(Collections.unmodifiableList(
-                     solution));
+            solutionConsumer.accept(
+                    Collections.unmodifiableList(solution));
             return;
         }
 
         // Select and cover column (step C3 and C4).
-        final Column<O> column = findColumn();
+        final var column = findColumn();
 
         if (trace != null) {
             trace.onRecursionEntered(column.size);
@@ -206,7 +240,7 @@ final class LinkedXCCSearch<O> {
         // covered item, add the option to the solution and recursively go
         // through the rest of the options that are still available.
 
-        for (Node<O> n = column.down; n != column; n = n.down) {
+        for (var n = column.down; n != column; n = n.down) {
             if (trace != null) {
                 trace.onItemSelected();
             }
@@ -218,17 +252,24 @@ final class LinkedXCCSearch<O> {
             // For each row that has a constraint in this column, add the
             // row value to the result, cover all columns that are in
             // conflict with this row constraint and recurse (step C5).
-            for (Node<O> n1 = n.right; n1 != n; n1 = n1.right) {
+            for (var n1 = n.right; n1 != n; n1 = n1.right) {
                 commitItem(n1);
             }
 
             solution.add(n.option);
-            recursiveSearch();
+
+            if (mainThread && executor.hasFreeThreads()) {
+                var copy = LinkedXCCCopier.copy(this);
+                executor.submit(copy::recursiveSearch);
+            } else {
+                recursiveSearch();
+            }
+
             solution.removeLast();
 
             // Rollback changes made before recursion.
-            for (Node<O> n1 = n.left; n1 != n; n1 = n1.left) {
-                uncommit(n1);
+            for (var n1 = n.left; n1 != n; n1 = n1.left) {
+                uncommitItem(n1);
             }
         }
 
@@ -249,8 +290,8 @@ final class LinkedXCCSearch<O> {
     private Column<O> findColumn() {
         // This method is never called if primaryHead.right points to
         // primaryHead.
-        Column<O> fewest = (Column<O>) primaryHead.right;
-        Column<O> candidate = (Column<O>) fewest.right;
+        var fewest = (Column<O>) primaryHead.right;
+        var candidate = (Column<O>) fewest.right;
         while (candidate != primaryHead) {
             if (candidate.size < fewest.size) {
                 fewest = candidate;
@@ -271,26 +312,35 @@ final class LinkedXCCSearch<O> {
      * non-purified secondary item, the item gets purified.
      */
     private void commitItem(final Node<O> node) {
-        if (node.color == null) {
+
+        LOGGER.finest(() -> "Commiting option: " + node);
+
+        final var color = node.color;
+        if (color == null) {
             coverItem(node.column);
-        } else if (node.color != PURIFIED) {
-            purifyItem(node);
+        } else if (color != PURIFIED) {
+            purifyOption(node);
         }
     }
 
     /**
-     * Purify the item by hiding all options that are associated to this
-     * item with mismatching color. As the result of purification, the
-     * "unpure" options that have wrong color, are purged from the matrix.
+     * Purify the option by hiding all other options with mismatching
+     * color that are associated to it. As the result of purification,
+     * the "unpure" options that have wrong color, are purged from the
+     * matrix.
      */
-    private void purifyItem(final Node<O> node) {
-        final Column<O> column = node.column;
+    private void purifyOption(final Node<O> node) {
+
+        LOGGER.finest(() -> "Purifying option: " + node);
+
+        final var color = node.color;
+        final var column = node.column;
 
         // Save item color for unpurification.
-        column.color = node.color;
+        column.color = color;
 
-        for (Node<O> n = column.down; n != column; n = n.down) {
-            if (n.color == column.color) {
+        for (var n = column.down; n != column; n = n.down) {
+            if (n.color == color) {
                 n.color = PURIFIED;
             } else {
                 hideOption(n);
@@ -320,7 +370,10 @@ final class LinkedXCCSearch<O> {
      * there when the algorithm backtracks.</p>
      */
     private void coverItem(final Column<O> column) {
-        for (Node<O> n = column.down; n != column; n = n.down) {
+
+        LOGGER.finest(() -> "Covering item: " + column);
+
+        for (var n = column.down; n != column; n = n.down) {
             hideOption(n);
         }
 
@@ -337,7 +390,10 @@ final class LinkedXCCSearch<O> {
      * longer link to it).
      */
     private void hideOption(final Node<O> node) {
-        for (Node<O> n = node.right; n != node; n = n.right) {
+
+        LOGGER.finest(() -> "Hiding option: " + node);
+
+        for (var n = node.right; n != node; n = n.right) {
             if (n.color != PURIFIED) {
                 n.down.up = n.up;
                 n.up.down = n.down;
@@ -347,31 +403,31 @@ final class LinkedXCCSearch<O> {
     }
 
     /**
-     * Reverse of {@see uncommit}.
+     * Reverse of {@see commitItem}.
      */
-    private void uncommit(final Node<O> node) {
-        if (node.color == null) {
+    private void uncommitItem(final Node<O> node) {
+        final var color = node.color;
+        if (color == null) {
             uncoverItem(node.column);
-        } else if (node.color != PURIFIED) {
-            unpurifyItem(node);
+        } else if (color != PURIFIED) {
+            unpurifyOption(node);
         }
     }
 
     /**
-     * Reverse of {@see purifyItem}.
+     * Reverse of {@see purifyOption}.
      */
-    private void unpurifyItem(final Node<O> node) {
-        final Column<O> column = node.column;
+    private void unpurifyOption(final Node<O> node) {
+        final var column = node.column;
+        final var color = column.color;
 
-        for (Node<O> n = column.down; n != column; n = n.down) {
+        for (var n = column.up; n != column; n = n.up) {
             if (n.color == PURIFIED) {
-                n.color = column.color;
+                n.color = color;
             } else {
                 unhideOption(n);
             }
         }
-
-        column.color = null;
     }
 
     /**
@@ -382,23 +438,23 @@ final class LinkedXCCSearch<O> {
      * restored.
      */
     private void uncoverItem(final Column<O> column) {
-        for (Node<O> n = column.up; n != column; n = n.up) {
-            unhideOption(n);
-        }
-
         column.right.left = column;
         column.left.right = column;
+
+        for (var n = column.up; n != column; n = n.up) {
+            unhideOption(n);
+        }
     }
 
     /**
      * Reverse of {@see hideOption}
      */
     private void unhideOption(final Node<O> node) {
-        for (Node<O> n = node.left; n != node; n = n.left) {
+        for (var n = node.left; n != node; n = n.left) {
             if (n.color != PURIFIED) {
-                n.column.size++;
-                n.down.up = n;
                 n.up.down = n;
+                n.down.up = n;
+                n.column.size++;
             }
         }
     }
@@ -412,7 +468,7 @@ final class LinkedXCCSearch<O> {
         final Set<Column<O>> preSelectedColumns = new HashSet<>();
 
         for (var c = primaryHead.right; c != primaryHead; c = c.right) {
-            final Column<O> column = (Column<O>) c;
+            final var column = (Column<O>) c;
 
             for (var n = c.down; n != c; n = n.down) {
                 if (preSelectedOptions.contains(n.option)) {

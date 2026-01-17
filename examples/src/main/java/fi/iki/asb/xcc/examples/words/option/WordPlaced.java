@@ -7,17 +7,17 @@ package fi.iki.asb.xcc.examples.words.option;
  * @param dir Direction of word.
  * @param word The word
  */
-public record WordPlacement(
+public record WordPlaced(
         int row,
         int col,
         Direction dir,
         String word) {
 
-    public static WordPlacement horizontal(int row, String word) {
-        return new WordPlacement(row, 0, Direction.HORIZONTAL, word);
+    public static WordPlaced horizontal(int row, String word) {
+        return new WordPlaced(row, 0, Direction.HORIZONTAL, word);
     }
 
-    public static WordPlacement vertical(int col, String word) {
-        return new WordPlacement(0, col, Direction.VERTICAL, word);
+    public static WordPlaced vertical(int col, String word) {
+        return new WordPlaced(0, col, Direction.VERTICAL, word);
     }
 }

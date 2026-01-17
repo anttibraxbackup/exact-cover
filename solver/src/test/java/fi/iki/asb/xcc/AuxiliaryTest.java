@@ -107,12 +107,12 @@ public class AuxiliaryTest {
 
     @Test
     public void givenLinkedXcc_shouldPullEmergencyBrake() {
-        runEmergencyBrakeTest(createSolver(LinkedXCCBuilder::new));
+        runEmergencyBrakeTest(createSolver(LinkedXCCBuilder::serial));
     }
 
     @Test
     public void givenReferenceXcc_shouldPullEmergencyBrake() {
-        runEmergencyBrakeTest(createSolver(ReferenceXCCBuilder::standard));
+        runEmergencyBrakeTest(createSolver(ReferenceXCCBuilder::serial));
     }
 
     // =================================================================== //

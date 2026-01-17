@@ -11,7 +11,7 @@ public record QueenPlacement(
 
 	@Override
 	public String toString() {
-		return STR."(\{row}\{','}\{column}\{')'}";
+		return "(" + row + "," + column + ")";
 	}
 
 	public void placeOn(QueenGrid grid) {

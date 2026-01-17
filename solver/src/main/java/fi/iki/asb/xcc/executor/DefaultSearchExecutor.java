@@ -1,23 +1,22 @@
-package fi.iki.asb.xcc.reference;
+package fi.iki.asb.xcc.executor;
+
+import fi.iki.asb.xcc.exception.SearchInterruptedException;
 
 /**
  * Default search executor that always returns false from hasFreeThreads()
  * causing the searches to be executed in a single thread.
  */
-class DefaultSearchExecutor {
+public class DefaultSearchExecutor {
 
-    DefaultSearchExecutor() {
-    }
-
-    boolean hasFreeThreads() {
+    public boolean hasFreeThreads() {
         return false;
     }
 
-    void submit(Runnable task) {
+    public void submit(Runnable task) {
         throw new IllegalStateException("submitting task to serial executor");
     }
 
-    void join() throws InterruptedException {
+    public void join() throws SearchInterruptedException {
         // NOP
     }
 

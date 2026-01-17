@@ -63,7 +63,7 @@ public class ColoredSecondaryItemTest {
 
     private final List<String> solutions = new ArrayList<>();
 
-    private XCCBuilder<String> createSolver(
+    private XCCBuilder<String> createBuilder(
             final Function<ItemProvider<String>, XCCBuilder<String>> init) {
         final XCCBuilder<String> xcc = init.apply(new ColoredSolutionExample());
         return xcc
@@ -91,12 +91,22 @@ public class ColoredSecondaryItemTest {
     }
 
     @Test
-    public void givenLinkedXcc_shouldNotIncludeWrongColor() {
-        runColoredTest(createSolver(LinkedXCCBuilder::new));
+    public void givenSerialLinkedXcc_shouldNotIncludeWrongColor() {
+        runColoredTest(createBuilder(LinkedXCCBuilder::serial));
     }
 
     @Test
-    public void givenReferenceXcc_shouldNotIncludeWrongColor() {
-        runColoredTest(createSolver(ReferenceXCCBuilder::standard));
+    public void givenParallelLinkedXcc_shouldNotIncludeWrongColor() {
+        runColoredTest(createBuilder(LinkedXCCBuilder::parallel));
+    }
+
+    @Test
+    public void givenSerialReferenceXcc_shouldNotIncludeWrongColor() {
+        runColoredTest(createBuilder(ReferenceXCCBuilder::serial));
+    }
+
+    @Test
+    public void givenParallelReferenceXcc_shouldNotIncludeWrongColor() {
+        runColoredTest(createBuilder(ReferenceXCCBuilder::parallel));
     }
 }
