@@ -4,7 +4,6 @@ import fi.iki.asb.xcc.XCCTrace;
 import fi.iki.asb.xcc.executor.DefaultSearchExecutor;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -18,6 +17,11 @@ import java.util.function.Consumer;
  * "Algorithm X" using dancing links that supports parallel execution.
  * This implementation uses arrays to implement the doubly linked lists.
  *
+ * <p>The matrix is a single-use object. Once a search has been started,
+ * the matrix is permanently modified and cannot be reused. A new matrix
+ * must be created for each search.
+ * </p>
+ *
  * <p>The algorithm is described in
  * <a href="https://www-cs-faculty.stanford.edu/~knuth/fasc5c.ps.gz">
  *     fasc5c.ps.gz
@@ -26,12 +30,18 @@ import java.util.function.Consumer;
 final class ReferenceXCCSearch<O> {
 
     /**
+     * A color that is used as a marker for items that do not
+     * have a color.
+     */
+    static final int UNCOLORED = -1;
+
+    /**
      * A secret color that is used as a marker for items that have been
      * purified. This is technically not needed, but it removes the need to
-     * go through the coloured items again once they have already been
+     * go through the colored items again once they have already been
      * purified.
      */
-    private static final Object PURIFIED = new Object();
+    private static final int PURIFIED = -2;
 
     /**
      * Names of items.
@@ -82,7 +92,7 @@ final class ReferenceXCCSearch<O> {
      * algorithm, non-null value corresponds to a positive value and PURIFIED
      * corresponds to negative value.
      */
-    private final Object[] COLOR;
+    private final int[] COLOR;
 
     /**
      * The option associated to each node in the matrix.
@@ -125,7 +135,7 @@ final class ReferenceXCCSearch<O> {
             final int[] TOP,
             final int[] ULINK,
             final int[] DLINK,
-            final Object[] COLOR,
+            final int[] COLOR,
             final Object[] OPTION,
             final DefaultSearchExecutor executor) {
         this.NAME = NAME;
@@ -154,21 +164,66 @@ final class ReferenceXCCSearch<O> {
 
         this.solutionConsumer = Objects.requireNonNull(solutionConsumer);
         this.emergencyBrake = Objects.requireNonNull(emergencyBrake);
-        this.solution = new ArrayList<>(preSelectedOptions);
-
-        // Find the distinct set of items that are covered by the
-        // pre-selected options and cover them.
-        getPreSelectedColumns(preSelectedOptions)
-                .forEach(this::cover);
+        this.solution = new ArrayList<>();
 
         if (trace != null) {
             trace.onSearchStarted();
         }
 
         mainThread = true;
+        preSelection(preSelectedOptions);
         recursiveSearch();
 
         executor.join();
+    }
+
+    /**
+     * Remove pre-selected options from the matrix before performing actual
+     * search.
+     */
+    @SuppressWarnings("unchecked")
+    private void preSelection(final Set<O> preSelectedOptions) {
+        if (preSelectedOptions.isEmpty()) {
+            return;
+        }
+
+        // For each O in preSelectedOptions, find the first node in the matrix
+        // containing that option. Cover the column and commit each node in
+        // the row.
+        final Set<O> optionsLeft = new HashSet<>(preSelectedOptions);
+        for (int p = 0; p < OPTION.length; p++) {
+            if (OPTION[p] == null) {
+                continue;
+            }
+
+            if (optionsLeft.remove((O) OPTION[p])) {
+                solution.add((O) OPTION[p]);
+
+                int j = TOP[p];
+
+                // If column j has already been covered, then the pre-selection is conflicting.
+                if (LLINK[RLINK[j]] != j) {
+                    throw new IllegalStateException("Conflicting pre-selection with " + OPTION[p]);
+                }
+
+                cover(j);
+
+                int q = p + 1;
+                while (q != p) {
+                    int k = TOP[q];
+                    if (k <= 0) {
+                        q = ULINK[q];
+                    } else {
+                        commit(q, k);
+                        q++;
+                    }
+                }
+            }
+
+            if (optionsLeft.isEmpty()) {
+                return;
+            }
+        }
     }
 
     /**
@@ -240,7 +295,6 @@ final class ReferenceXCCSearch<O> {
             }
 
             // Return to C5
-            i = TOP[x1];
             x1 = DLINK[x1];
         }
 
@@ -280,8 +334,8 @@ final class ReferenceXCCSearch<O> {
      * @param j Column index
      */
     private void commit(int p, int j) {
-        Object c = COLOR[p];
-        if (c == null) {
+        int c = COLOR[p];
+        if (c == UNCOLORED) {
             cover(j);
         } else if (c != PURIFIED) {
             purify(p);
@@ -292,7 +346,7 @@ final class ReferenceXCCSearch<O> {
      * @param p Node index
      */
     private void purify(int p) {
-        Object c = COLOR[p];
+        int c = COLOR[p];
         int i = TOP[p];
         int q = DLINK[i];
 
@@ -300,7 +354,7 @@ final class ReferenceXCCSearch<O> {
         COLOR[i] = c;
 
         while (q != i) {
-            if (Objects.equals(COLOR[q], c)) {
+            if (COLOR[q] == c) {
                 COLOR[q] = PURIFIED;
             } else {
                 hide(q);
@@ -355,8 +409,8 @@ final class ReferenceXCCSearch<O> {
      * @param j Column index
      */
     private void uncommit(int p, int j) {
-        Object c = COLOR[p];
-        if (c == null) {
+        int c = COLOR[p];
+        if (c == UNCOLORED) {
             uncover(j);
         } else if (c != PURIFIED) {
             unpurify(p);
@@ -369,7 +423,7 @@ final class ReferenceXCCSearch<O> {
     private void unpurify(int p) {
         int i = TOP[p];
         int q = ULINK[i];
-        Object c = COLOR[i];
+        int c = COLOR[i];
 
         while (q != i) {
             if (COLOR[q] == PURIFIED) {
@@ -381,7 +435,7 @@ final class ReferenceXCCSearch<O> {
             q = ULINK[q];
         }
 
-        COLOR[i] = null;
+        COLOR[i] = UNCOLORED;
     }
 
     /**
@@ -425,31 +479,6 @@ final class ReferenceXCCSearch<O> {
 
     // =========================================================== //
     // Auxiliary methods.
-
-    /**
-     * Cover the columns that need to be hidden because of the
-     * pre-selected items.
-     */
-    private Set<Integer> getPreSelectedColumns(
-            final Collection<O> preSelectedOptions) {
-        final Set<Integer> preSelectedColumns = new HashSet<>();
-
-        int column = RLINK[0];
-        while (column != 0) {
-            int p = DLINK[column];
-            while (p != column) {
-                if (preSelectedOptions.contains(OPTION[p])) {
-                    preSelectedColumns.add(column);
-                }
-                p = DLINK[p];
-            }
-            column = RLINK[column];
-        }
-
-        return preSelectedColumns;
-    }
-
-    // =================================================================== //
 
     private ReferenceXCCSearch<O> copy() {
         // NAME and OPTION are not modified during the execution.

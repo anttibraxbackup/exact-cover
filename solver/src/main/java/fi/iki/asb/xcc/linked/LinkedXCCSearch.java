@@ -46,7 +46,9 @@ final class LinkedXCCSearch<O> {
         Object color = null;
 
         Node(Column<OO> column, OO option) {
-            this.column = column != null ? column : (Column<OO>) this;
+            this.column = column != null
+                    ? column
+                    : (Column<OO>) this;
             this.option = option;
             up = down = left = right = this;
         }
@@ -186,11 +188,6 @@ final class LinkedXCCSearch<O> {
         Objects.requireNonNull(solutionConsumer);
         Objects.requireNonNull(emergencyBrake);
 
-        // Find the columns that are covered by the pre-selected options
-        // and cover them.
-        getPreSelectedColumns(preSelectedOptions)
-                .forEach(this::coverItem);
-
         this.solution = new LinkedList<>();
         this.solutionConsumer = solutionConsumer;
         this.emergencyBrake = emergencyBrake;
@@ -200,9 +197,46 @@ final class LinkedXCCSearch<O> {
         }
 
         mainThread = true;
+        preSelection(preSelectedOptions);
         recursiveSearch();
 
         executor.join();
+    }
+
+    private void preSelection(final Set<O> preSelectedOptions) {
+        if (preSelectedOptions.isEmpty()) {
+            return;
+        }
+
+        // For each O in preSelectedOptions, find the first node in the matrix
+        // containing that option. Cover the column and commit each node in
+        // the row.
+        final Set<O> optionsLeft = new HashSet<>(preSelectedOptions);
+        for (var column  = primaryHead.right; column != primaryHead; column = column.right) {
+            for (var n = column.down; n != column; n = n.down) {
+                if (optionsLeft.remove(n.option)) {
+                    solution.add(n.option);
+
+                    if (column.right.left != column) {
+                        throw new IllegalStateException("Conflicting pre-selection with " + n.option);
+                    }
+
+                    coverItem((Column<O>) column);
+                    for (var n1 = n.right; n1 != n; n1 = n1.right) {
+                        commitItem(n1);
+                    }
+                    break;
+                }
+            }
+
+            if (optionsLeft.isEmpty()) {
+                return;
+            }
+        }
+
+        if (!optionsLeft.isEmpty()) {
+            throw new IllegalStateException("Conflicting pre-selection with " + optionsLeft);
+        }
     }
 
     /**
