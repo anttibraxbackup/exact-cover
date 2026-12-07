@@ -17,6 +17,8 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
+import static fi.iki.asb.xcc.reference.ReferenceXCCSearch.UNCOLORED;
+
 public class ReferenceXCCBuilder<O> implements XCCBuilder<O> {
 
     /**
@@ -60,6 +62,8 @@ public class ReferenceXCCBuilder<O> implements XCCBuilder<O> {
     private final ItemProvider<O> itemProvider;
 
     private final Map<O, List<Object>> optionItems;
+
+    private final Map<Object, Integer> colorMap = new HashMap<>();
 
     private final int threadCount;
 
@@ -109,7 +113,7 @@ public class ReferenceXCCBuilder<O> implements XCCBuilder<O> {
         final List<Integer> LEN = TOP;
         final List<Integer> ULINK = new ArrayList<>();
         final List<Integer> DLINK = new ArrayList<>();
-        final List<Object> COLOR = new ArrayList<>();
+        final List<Integer> COLOR = new ArrayList<>();
         final List<O> OPTION = new ArrayList<>();
 
         // Add header elements.
@@ -117,7 +121,7 @@ public class ReferenceXCCBuilder<O> implements XCCBuilder<O> {
         LLINK.add(0);
         RLINK.add(0);
         LEN.add(-1);
-        COLOR.add(null);
+        COLOR.add(UNCOLORED);
         OPTION.add(null);
         ULINK.add(-1);
         DLINK.add(-1);
@@ -146,7 +150,7 @@ public class ReferenceXCCBuilder<O> implements XCCBuilder<O> {
             LLINK.set(0, i);
 
             LEN.add(0);
-            COLOR.add(null);
+            COLOR.add(UNCOLORED);
             OPTION.add(null);
             ULINK.add(i);
             DLINK.add(i);
@@ -172,7 +176,7 @@ public class ReferenceXCCBuilder<O> implements XCCBuilder<O> {
             }
 
             LEN.add(0);
-            COLOR.add(null);
+            COLOR.add(UNCOLORED);
             OPTION.add(null);
             ULINK.add(i);
             DLINK.add(i);
@@ -184,7 +188,7 @@ public class ReferenceXCCBuilder<O> implements XCCBuilder<O> {
 
         // Add first spacer after the column row.
         TOP.add(numOptions--);
-        COLOR.add(null);
+        COLOR.add(UNCOLORED);
         OPTION.add(null);
         ULINK.add(-1);
         DLINK.add(-1);
@@ -199,9 +203,9 @@ public class ReferenceXCCBuilder<O> implements XCCBuilder<O> {
                 int i = TOP.size();
                 TOP.add(column);
 
-                COLOR.add((item instanceof SecondaryItem si)
-                        ? si.getColor()
-                        : null);
+                COLOR.add(item instanceof SecondaryItem si
+                        ? mapColor(si.getColor())
+                        : UNCOLORED);
 
                 OPTION.add(option);
                 ULINK.add(ULINK.get(column));
@@ -218,7 +222,7 @@ public class ReferenceXCCBuilder<O> implements XCCBuilder<O> {
 
             // Row start spacer for next row.
             TOP.add(numOptions--);
-            COLOR.add(null);
+            COLOR.add(UNCOLORED);
             OPTION.add(null);
             ULINK.add(rowStart + 1);
             DLINK.add(-1);
@@ -236,7 +240,7 @@ public class ReferenceXCCBuilder<O> implements XCCBuilder<O> {
                 toIntArray(TOP),
                 toIntArray(ULINK),
                 toIntArray(DLINK),
-                COLOR.toArray(),
+                toIntArray(COLOR),
                 OPTION.toArray(),
                 executor);
     }
@@ -245,5 +249,16 @@ public class ReferenceXCCBuilder<O> implements XCCBuilder<O> {
         return list.stream()
                 .mapToInt(Integer::intValue)
                 .toArray();
+    }
+
+    /**
+     * Map color to an integer. -1 is reserved for no color. -2 is reserved for
+     * a purified node.
+     */
+    private int mapColor(Object color) {
+        if (color == null)
+            return UNCOLORED;
+
+        return colorMap.computeIfAbsent(color, c -> colorMap.size());
     }
 }

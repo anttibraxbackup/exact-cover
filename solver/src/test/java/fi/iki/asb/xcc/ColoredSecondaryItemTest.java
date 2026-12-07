@@ -13,6 +13,7 @@ import java.util.function.Function;
 
 import static java.util.Arrays.asList;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 public class ColoredSecondaryItemTest {
 
@@ -86,8 +87,8 @@ public class ColoredSecondaryItemTest {
         xcc.search(this::solutionConsumer);
 
         assertEquals(2, solutions.size());
-        assertEquals("A,B", solutions.getFirst());
-        assertEquals("D,E", solutions.getLast());
+        assertTrue(solutions.contains("A,B"));
+        assertTrue(solutions.contains("D,E"));
     }
 
     @Test
